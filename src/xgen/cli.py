@@ -69,6 +69,7 @@ from xgen.run_command import (
 from xgen.signal_guard import sigterm_as_keyboard_interrupt
 from xgen.styles.cli import style_app
 from xgen.themes.cli import theme_app
+from xgen.vision.cli import TAG_EPILOG, tag
 
 app = typer.Typer(
     name="xgen",
@@ -98,6 +99,8 @@ app.add_typer(photo_app, name="photo")
 # Register the infographic sub-app (no httpx/resvg import at --help time;
 # content via OpenRouter, rendering local).
 app.add_typer(infographic_app, name="infographic")
+# Register `tag` (local Lemonade vision model; no httpx/Pillow import at --help time).
+app.command("tag", epilog=TAG_EPILOG)(tag)
 
 # Module-level config: reads XGEN_* env vars and optional .env on import.
 # NOTE: this instance provides ONLY the Typer parameter DEFAULTS baked into the

@@ -164,6 +164,18 @@ enabled) → nothing.
 | `XGEN_ANATOMY_DETECTOR_TIMEOUT` | float | `5.0` | Connect/probe timeout (seconds) for the Ollama detector backend; if the backend is down or unreachable the probe fast-fails within this window and the guard skips (fail-safe) instead of hanging. Raise it only if a legitimate backend needs longer to cold-start |
 | `XGEN_ANATOMY_NEGATIVES_EXTRA` | list[str] | `[]` | Extra negative-prompt tokens appended to built-in anatomy negatives (JSON array in env) |
 
+### Local Vision Model (`xflux tag`)
+
+| Env var | Type | Default | Description |
+|---|---|---|---|
+| `XGEN_LEMONADE_BASE_URL` | str | `http://localhost:13305/api/v1` | Lemonade OpenAI-compatible API base URL |
+| `XGEN_LEMONADE_MODEL` | str | `Qwen3-VL-4B-Instruct-GGUF` | Vision model name |
+| `XGEN_LEMONADE_TIMEOUT_S` | float | `180` | Per-request timeout in seconds (> 0) |
+| `XGEN_LEMONADE_MAX_EDGE` | int | `1024` | Long edge (px) of the in-memory copy sent |
+| `XGEN_LEMONADE_MAX_TAGS` | int | `12` | Maximum tags kept per image |
+
+See `docs/vision.md`.
+
 ### Cloud Image Providers (Generate page)
 
 Optional cloud text-to-image backends for the Generate page (`provider=`

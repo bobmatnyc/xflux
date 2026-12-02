@@ -11,6 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`xflux tag` — photo tags and captions from a Lemonade vision model.**
+  `xgen.vision.lemonade.classify_image()` sends a downscaled in-memory copy of a
+  photo to a Lemonade server's OpenAI-compatible `/chat/completions` endpoint
+  (default `http://localhost:13305/api/v1`, model `Qwen3-VL-4B-Instruct-GGUF`; the
+  base URL is user-set and xgen does not check that it is local) and
+  returns normalised tags, a caption and the model name. The original file is
+  never written. A reply that is not valid JSON, has an empty caption, or leaves
+  no tag (including when `--labels-file` filters out every tag) gets one stricter
+  retry, then a typed error; no default tags are invented and no empty result is
+  returned. `xflux tag` prints one JSON line per
+  image and exits 1 if any image failed. Config: `XGEN_LEMONADE_*`. See
+  `docs/vision.md`.
+  The tag path does not import `psutil` or `xgen.memory_guard`: both are now
+  imported only where the RSS watchdog and the Wan subprocess use them.
+
 - **An "Output folder unavailable" banner, before you do the work** — the output
   root defaults to a removable volume, and until now the only thing that knew it was
   gone was the submit-time guard: you picked a model, wrote a prompt, uploaded a

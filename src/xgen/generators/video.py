@@ -39,13 +39,11 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-import psutil
 from slugify import slugify
 
 from xgen.config import AppConfig
 from xgen.generators.base import BaseGenerator
 from xgen.generators.image import MFluxImageGenerator, _default_now_tag
-from xgen.memory_guard import register_child, unregister_child
 from xgen.models import GenerationRequest, VideoResult
 from xgen.output_guard import ensure_output_dir_writable
 
@@ -128,6 +126,8 @@ def _wan_rss_sampler(pid: int) -> int:
     Test: Pass a real PID (e.g. os.getpid()); assert result > 0.
           Pass a non-existent PID (e.g. 99999999); assert result == 0.
     """
+    import psutil  # noqa: PLC0415
+
     try:
         proc = psutil.Process(pid)
         total: int = proc.memory_info().rss
@@ -540,6 +540,8 @@ class WanVideoGenerator(BaseGenerator[VideoResult]):
         # 85 % of physical RAM — safe default headroom so the render cannot
         # consume all system memory.  Leaving 15 % for the OS, Metal driver,
         # and desktop UI prevents swap storms and kernel-level instability.
+        import psutil  # noqa: PLC0415
+
         return int(_WAN_RSS_HEADROOM * psutil.virtual_memory().total)
 
     def generate(self, req: GenerationRequest) -> VideoResult:
@@ -643,6 +645,10 @@ class WanVideoGenerator(BaseGenerator[VideoResult]):
         sampler: Callable[[int], int] = (
             self._rss_sampler if self._rss_sampler is not None else _wan_rss_sampler
         )
+
+        # Lazy: memory_guard imports psutil; xgen.cli imports this module for
+        # every command, including `xflux tag`.
+        from xgen.memory_guard import register_child, unregister_child  # noqa: PLC0415
 
         proc = subprocess.Popen(full_cmd, start_new_session=True)
         # Register with the RSS-watchdog child registry BEFORE entering the
