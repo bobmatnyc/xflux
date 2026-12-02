@@ -43,7 +43,13 @@ make test
 
 # Everything: lint + types + tests
 make check
+
+# The Linux CI gate (lint + types + tests that need no MLX or model volume)
+make ci
 ```
+
+CI runs on Linux and deselects Apple-only tests by marker; see
+[docs/testing.md](docs/testing.md).
 
 Tests run `pytest` with `addopts = "-m 'not integration'"`, so model-download tests
 are always skipped by default. To run integration tests explicitly:

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install build test lint format check clean install-cli uninstall-cli release app desktop-app install-app
+.PHONY: help install build test lint format check ci ci-install clean install-cli uninstall-cli release app desktop-app install-app
 
 help:            ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -73,7 +73,26 @@ lint:            ## Run ruff linter and mypy strict type-check
 test:            ## Run pytest (integration tests skipped by default)
 	uv run pytest
 
-check: lint test ## Run lint + type-check + tests (full CI gate)
+check: lint test ## Run lint + type-check + the full test suite (macOS gate; CI runs `make ci`)
+
+# Linux CI gate (.github/workflows/ci.yml). mlx, torch and their CUDA/NVIDIA
+# wheels are Apple-only or GPU-only weight: nothing outside the deselected
+# markers imports them, and mypy reads them as missing imports
+# (ignore_missing_imports). See docs/testing.md.
+CI_NO_INSTALL := mlx mlx-cuda-13 torch triton cuda-bindings cuda-pathfinder cuda-toolkit \
+	nvidia-cublas nvidia-cuda-cupti nvidia-cuda-nvrtc nvidia-cuda-runtime nvidia-cudnn-cu13 \
+	nvidia-cufft nvidia-cufile nvidia-curand nvidia-cusolver nvidia-cusparse \
+	nvidia-cusparselt-cu13 nvidia-nccl-cu13 nvidia-nvjitlink nvidia-nvshmem-cu13 nvidia-nvtx
+CI_MARKERS := not integration and not requires_mlx and not requires_host_volume and not timing_sensitive
+
+ci-install:      ## Install the locked deps minus MLX/torch/CUDA wheels (Linux CI)
+	uv sync --frozen $(addprefix --no-install-package ,$(CI_NO_INSTALL))
+
+ci:              ## Linux CI gate: lint + type-check + tests that need no MLX, host volume or fixed CPU speed
+	uv run --no-sync ruff format --check src/ tests/
+	uv run --no-sync ruff check src/ tests/
+	uv run --no-sync mypy --strict src/
+	uv run --no-sync pytest -m "$(CI_MARKERS)"
 
 clean:           ## Remove build artefacts, caches, and the venv
 	rm -rf dist/ build/ .venv/ __pycache__/ .mypy_cache/ .ruff_cache/ .pytest_cache/ \

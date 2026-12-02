@@ -102,4 +102,8 @@ testpaths = ["tests"]
 addopts = "-m 'not integration'"
 markers = [
     "integration: requires model downloads and real generation (deselected by default)",
+    # The three markers below are deselected by `make ci` (the Linux CI gate); see docs/testing.md.
+    "requires_mlx: needs a real mlx.core (Apple Silicon / Metal); not installed on Linux CI",
+    "requires_host_volume: reads model files from the developer's configured model volume",
+    "timing_sensitive: asserts a wall-clock speed ratio that depends on the host CPU",
 ]

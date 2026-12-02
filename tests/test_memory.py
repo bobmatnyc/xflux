@@ -85,6 +85,9 @@ class TestMlxShim:
         assert fn is _noop
         assert fn() is None
 
+    # requires_mlx: asserts _resolve() returns the real mlx.core.set_memory_limit,
+    # which only exists when mlx.core imports (not on Linux CI).
+    @pytest.mark.requires_mlx
     def test_shim_resolves_real_function_when_present(self) -> None:
         """Shim returns the installed mlx.core function when it exists.
 

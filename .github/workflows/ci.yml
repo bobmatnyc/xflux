@@ -8,9 +8,14 @@ on:
 
 jobs:
   check:
+    # The job name is the PR status context; keep it stable.
     name: Lint + Type-check + Test
-    # macos-14 is Apple Silicon (M1/M2); closest to M4 Max available on GitHub.
-    runs-on: macos-14
+    # macOS runners are not available to this public repo, so CI runs on Linux:
+    # MLX/Metal tests, host-volume tests and CPU-speed tests are deselected by
+    # marker (see docs/testing.md). Run `make check` on Apple Silicon for the
+    # full suite.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -24,8 +29,8 @@ jobs:
       - name: Set up Python 3.13
         run: uv python install 3.13
 
-      - name: Install dependencies
-        run: uv sync
+      - name: Install dependencies (without MLX/torch/CUDA wheels)
+        run: make ci-install
 
-      - name: Check (lint + typecheck + tests)
-        run: make check
+      - name: Check (lint + typecheck + Linux test subset)
+        run: make ci

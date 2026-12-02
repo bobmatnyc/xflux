@@ -336,6 +336,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **CI runs on Linux.** GitHub rejected the `macos-14` runner on this public
+  repository, so every CI run was cancelled before any step ran. The
+  "Lint + Type-check + Test" job now runs `make ci` on `ubuntu-latest`: the same
+  ruff and `mypy --strict src/` checks, and the test suite without the new
+  `requires_mlx`, `requires_host_volume` and `timing_sensitive` markers.
+  `make check` still runs the full suite on a Mac. See `docs/testing.md`.
+
 - **Path defaults no longer name one machine's volumes.** `output_dir` defaults to
   `~/xflux/output`, `hf_home` to `$HF_HOME` or `~/.cache/huggingface`, the Wan
   model directories to `<hf_home>/wan-t2v-1.3b` and `<hf_home>/wan-i2v-14b`, the

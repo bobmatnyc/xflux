@@ -784,6 +784,10 @@ class TestWanDefaultResolution:
 # ---------------------------------------------------------------------------
 
 
+# requires_host_volume: with os.path.exists patched True the Wan generator opens the
+# model config.json under the configured hf_home; on a host whose model volume is
+# absent that open hangs instead of failing.
+@pytest.mark.requires_host_volume
 class TestWanCliFramesAndSteps:
     """xgen video --backend wan --frames and --steps are forwarded to WanVideoGenerator."""
 

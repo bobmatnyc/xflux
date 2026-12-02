@@ -387,5 +387,8 @@ def test_personas_install_dry_run_mentions_agent_names(
     """
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(personas_app, ["install", "--local", "--dry-run"])
+    # Rich hard-wraps long paths at 80 columns with no indent, so a file name can
+    # split across lines depending on tmp_path length; join lines before matching.
+    unwrapped = "".join(result.output.splitlines())
     for name in ("xflux-photographer.md", "xflux-illustrator.md", "xflux-storyboarder.md"):
-        assert name in result.output, f"'{name}' not mentioned in dry-run output:\n{result.output}"
+        assert name in unwrapped, f"'{name}' not mentioned in dry-run output:\n{result.output}"
