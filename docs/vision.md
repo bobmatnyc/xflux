@@ -1,16 +1,20 @@
 # Photo tagging with a local Lemonade vision model (`xflux tag`)
 
 `xflux tag` tags and captions photos with a vision-language model served by a
-local [Lemonade](https://github.com/lemonade-sdk/lemonade) server. Lemonade
-exposes an OpenAI-compatible `/chat/completions` endpoint; xgen sends each photo
-to it and reads back a short JSON reply.
+[Lemonade](https://github.com/lemonade-sdk/lemonade) server you run, by default
+on the same machine. Lemonade exposes an OpenAI-compatible `/chat/completions`
+endpoint; xgen sends each photo to it and reads back a short JSON reply.
 
-## Local-only guarantee
+## Where photos are sent
 
-- The photo goes only to the base URL you configure. The default is
-  `http://localhost:13305/api/v1`, a Lemonade server on the same machine. Point
-  it at another machine you own with `--base-url` or `XGEN_LEMONADE_BASE_URL`.
-  No hosted service is involved and no API key is used.
+- Each photo is sent over HTTP to the base URL you configure, and to no other
+  host. You control that URL with `--base-url` or `XGEN_LEMONADE_BASE_URL`.
+- The default is `http://localhost:13305/api/v1`, a Lemonade server on the same
+  machine. With the default, photos do not leave the machine.
+- xgen does not check that the URL names a local host. If you set it to another
+  machine or to a remote service, the photo is sent there. A plain `http://`
+  URL to another machine sends the photo unencrypted over the network.
+- xgen sends no API key or other credential with the request.
 - What is sent is a downscaled JPEG copy built in memory (long edge
   `--max-edge`, default 1024 px). The original file is opened read-only and is
   never written, moved or re-encoded on disk.

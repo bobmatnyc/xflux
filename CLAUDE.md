@@ -76,7 +76,7 @@ the feature that needs them. No telemetry.
 | `src/xgen/infographic/render.py` | Local rendering: `render_markdown` (shared w/ lightbox) + `rasterize_svg` (resvg-py, lazy) |
 | `src/xgen/infographic/pipeline.py` | `InfographicSpec`, `InfographicResult`, `run_infographic()` — the orchestrator |
 | `src/xgen/infographic/cli.py` | `xgen infographic` Typer sub-app (no httpx/resvg imports at `--help` time) |
-| `src/xgen/vision/lemonade.py` | `classify_image()` — tags + caption from a LOCAL Lemonade vision model (OpenAI-compatible `/chat/completions`); in-memory downscale, strict-JSON reply, one retry, typed errors |
+| `src/xgen/vision/lemonade.py` | `classify_image()` — tags + caption from a Lemonade vision model at the configured base URL (default localhost; host not checked; OpenAI-compatible `/chat/completions`); in-memory downscale, strict-JSON reply, one retry, typed errors |
 | `src/xgen/vision/cli.py` | `xflux tag` — one JSON line per image, sequential, exit 1 on any failure |
 | `src/xgen/providers/base.py` | `ImageProvider` ABC — the uniform generate seam (`name`, `supports_img2img`, `generate`) |
 | `src/xgen/providers/mlx.py` | `MlxProvider` — forwards into the existing `generate_image()`/`_dispatch_image` chain (default, img2img-capable) |
@@ -246,7 +246,7 @@ See `docs/` for the full documentation set:
 - `docs/develop.md` — photo develop & retouch: RAW decode, deterministic ops, generative removal, `/v1/develop` API
 - `docs/infographic.md` — infographic generator (`xflux infographic`): prompt → markdown/mermaid/svg/png. Uses a network provider — content via OpenRouter (`OPENROUTER_API_KEY` in `.env.local`), rendering local. CLI, `/v1/infographic`, MCP `render_infographic`, web UI
 - `docs/configuration.md` — all XGEN_* env vars
-- `docs/vision.md` — `xflux tag`: local Lemonade vision model for photo tags and captions (no upload)
+- `docs/vision.md` — `xflux tag`: photo tags and captions from a Lemonade vision model; photos go only to the configured base URL (default localhost)
 - `docs/troubleshooting.md` — common issues
 - `docs/xflux.md` — xflux launcher (install, subcommands, agent usage); `xflux serve` now co-serves the Lightbox UI at `/` by default (toggle: `--no-lightbox`, override root: `--lightbox-root`)
 - `docs/pipeline.md` — narrative pipeline overview and command reference

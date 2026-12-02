@@ -11,10 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`xflux tag` — photo tags and captions from a local Lemonade vision model.**
+- **`xflux tag` — photo tags and captions from a Lemonade vision model.**
   `xgen.vision.lemonade.classify_image()` sends a downscaled in-memory copy of a
   photo to a Lemonade server's OpenAI-compatible `/chat/completions` endpoint
-  (default `http://localhost:13305/api/v1`, model `Qwen3-VL-4B-Instruct-GGUF`) and
+  (default `http://localhost:13305/api/v1`, model `Qwen3-VL-4B-Instruct-GGUF`; the
+  base URL is user-set and xgen does not check that it is local) and
   returns normalised tags, a caption and the model name. The original file is
   never written. A reply that is not valid JSON, has an empty caption, or leaves
   no tag (including when `--labels-file` filters out every tag) gets one stricter
