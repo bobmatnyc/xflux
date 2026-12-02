@@ -16,8 +16,10 @@ execution beyond explicit mocks. Covers:
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -784,135 +786,67 @@ class TestWanDefaultResolution:
 # ---------------------------------------------------------------------------
 
 
-# requires_host_volume: with os.path.exists patched True the Wan generator opens the
-# model config.json under the configured hf_home; on a host whose model volume is
-# absent that open hangs instead of failing.
-@pytest.mark.requires_host_volume
 class TestWanCliFramesAndSteps:
-    """xgen video --backend wan --frames and --steps are forwarded to WanVideoGenerator."""
+    """xgen video --backend wan forwards CLI options without a host model volume."""
 
-    @pytest.fixture
-    def runner(self) -> CliRunner:
-        return CliRunner()
-
-    def test_wan_frames_forwarded_to_generator(
+    @pytest.mark.parametrize(
+        "option,value,child_option",
+        [
+            ("--frames", "41", "--num-frames"),
+            ("--steps", "20", "--steps"),
+        ],
+    )
+    def test_wan_options_forwarded_to_child(
         self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
-        runner: CliRunner,
+        option: str,
+        value: str,
+        child_option: str,
     ) -> None:
-        """--frames is forwarded as num_frames to WanVideoGenerator constructor.
-
-        Why: Users must be able to reduce Wan cost via --frames from the CLI.
-        What: Capture WanVideoGenerator constructor kwargs; invoke CLI with
-              --backend wan --frames 41; assert num_frames=41 passed.
-        Test: mock_wan_cls call kwargs include num_frames=41.
-        """
-        captured_kwargs: dict[str, Any] = {}
+        hf_home = tmp_path / "hf"
+        model_dir = hf_home / "wan-t2v-1.3b"
+        model_dir.mkdir(parents=True)
+        (model_dir / "config.json").write_text('{"sample_fps": 24}', encoding="utf-8")
+        wan_python = tmp_path / "wan-python"
+        wan_python.touch()
+        monkeypatch.setenv("XGEN_HF_HOME", str(hf_home))
+        monkeypatch.setenv("XGEN_WAN_MODEL_DIR", str(model_dir))
+        monkeypatch.setenv("XGEN_WAN_PYTHON_VENV", str(wan_python))
 
         def fake_popen(cmd: list[str], **kwargs: Any) -> MagicMock:
-            idx = cmd.index("--output-path")
-            Path(cmd[idx + 1]).touch()
+            Path(cmd[cmd.index("--output-path") + 1]).touch()
             proc = MagicMock()
             proc.pid = 99999
             proc.poll.return_value = 0
             proc.wait.return_value = 0
             return proc
 
-        monkeypatch.setattr("subprocess.Popen", fake_popen)
-        monkeypatch.setattr("xgen.cli.os.path.exists", lambda _: True)
-
-        # Capture init kwargs by wrapping the real WanVideoGenerator
-        from xgen.generators.video import WanVideoGenerator  # noqa: PLC0415
-
-        original_init = WanVideoGenerator.__init__
-
-        def capturing_init(self_inner: Any, **kwargs: Any) -> None:
-            captured_kwargs.update(kwargs)
-            original_init(self_inner, **kwargs)
-
-        monkeypatch.setattr(WanVideoGenerator, "__init__", capturing_init)
-
-        runner.invoke(
+        launch = MagicMock(side_effect=fake_popen)
+        # Keep the fake child local to the generator and use real file checks.
+        monkeypatch.setattr("xgen.generators.video.subprocess", SimpleNamespace(Popen=launch))
+        result = CliRunner().invoke(
             app,
             [
                 "video",
                 "a test prompt",
                 "--backend",
                 "wan",
-                "--frames",
-                "41",
+                option,
+                value,
                 "--output",
                 str(tmp_path),
+                "--json",
             ],
         )
 
-        # The test may fail with RuntimeError (missing venv) or succeed; either way
-        # the WanVideoGenerator constructor was called with the right num_frames.
-        assert captured_kwargs.get("num_frames") == 41, (
-            f"Expected num_frames=41 in WanVideoGenerator constructor; got: {captured_kwargs}"
-        )
-
-    def test_wan_steps_forwarded_to_generator(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        runner: CliRunner,
-    ) -> None:
-        """--steps is forwarded to WanVideoGenerator constructor as steps kwarg.
-
-        Why: Users can reduce Wan denoising time by specifying fewer steps via CLI.
-        What: Capture WanVideoGenerator constructor kwargs; invoke CLI with
-              --backend wan --steps 20; assert steps=20 in captured kwargs.
-              subprocess.Popen is mocked so no real Wan render is spawned.
-        Test: captured_kwargs['steps'] == 20.
-        """
-        captured_kwargs: dict[str, Any] = {}
-
-        monkeypatch.setattr("xgen.cli.os.path.exists", lambda _: True)
-
-        # Mock subprocess.Popen so WanVideoGenerator.generate() never spawns the
-        # real mlx_video renderer. The fake process exits cleanly (poll() → 0) and
-        # creates the expected output file so the post-subprocess existence guard passes.
-        def fake_popen_steps(cmd: list[str], **kwargs: Any) -> MagicMock:
-            """Create the expected output file and return a clean-exit mock process."""
-            idx = cmd.index("--output-path")
-            Path(cmd[idx + 1]).touch()
-            proc = MagicMock()
-            proc.pid = 99999
-            proc.poll.return_value = 0
-            proc.wait.return_value = 0
-            return proc
-
-        monkeypatch.setattr("subprocess.Popen", fake_popen_steps)
-
-        from xgen.generators.video import WanVideoGenerator  # noqa: PLC0415
-
-        original_init = WanVideoGenerator.__init__
-
-        def capturing_init(self_inner: Any, **kwargs: Any) -> None:
-            captured_kwargs.update(kwargs)
-            original_init(self_inner, **kwargs)
-
-        monkeypatch.setattr(WanVideoGenerator, "__init__", capturing_init)
-
-        runner.invoke(
-            app,
-            [
-                "video",
-                "a test prompt",
-                "--backend",
-                "wan",
-                "--steps",
-                "20",
-                "--output",
-                str(tmp_path),
-            ],
-        )
-
-        assert captured_kwargs.get("steps") == 20, (
-            f"Expected steps=20 in WanVideoGenerator constructor; got: {captured_kwargs}"
-        )
+        assert result.exit_code == 0, f"{result.output}\n{result.exception}"
+        launch.assert_called_once()
+        cmd = launch.call_args.args[0]
+        assert cmd[0] == str(wan_python)
+        assert cmd[cmd.index("--model-dir") + 1] == str(model_dir)
+        assert cmd[cmd.index(child_option) + 1] == value
+        assert json.loads(result.stdout)["fps"] == 24
 
 
 # ---------------------------------------------------------------------------
