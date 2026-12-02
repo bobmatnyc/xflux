@@ -217,6 +217,67 @@ def test_invalid_json_retries_once_then_raises(
     assert info.value.reply == '{"tags": "red"}'
 
 
+# Fail-closed arms: each reply parses as JSON but carries no usable result.
+EMPTY_RESULT_CASES = [
+    pytest.param(
+        '{"tags": ["red"], "caption": ""}', None, '"caption" is empty', id="empty-caption"
+    ),
+    pytest.param(
+        '{"tags": [], "caption": "A red square."}', None, "no non-empty tag", id="no-tags"
+    ),
+    pytest.param(
+        '{"tags": ["beaches", "mountains"], "caption": "A coast."}',
+        ["beach", "mountain"],
+        "outside the label list: beaches, mountains",
+        id="all-tags-off-label-list",
+    ),
+]
+
+
+@pytest.mark.parametrize(("content", "labels", "detail"), EMPTY_RESULT_CASES)
+def test_empty_result_retries_once_then_raises(
+    monkeypatch: pytest.MonkeyPatch,
+    config: AppConfig,
+    image: Path,
+    content: str,
+    labels: list[str] | None,
+    detail: str,
+) -> None:
+    """An empty caption, no tag, or no tag left by --labels is an error, never a result."""
+    fake = patch_httpx(
+        monkeypatch,
+        [
+            FakeResponse(200, body_with_content(content)),
+            FakeResponse(200, body_with_content(content)),
+        ],
+    )
+
+    with pytest.raises(LemonadeResponseError) as info:
+        classify_image(image, labels=labels, config=config)
+
+    assert len(fake.posts) == 2, "empty result must get exactly one stricter retry"
+    second_text = fake.posts[1][1]["messages"][0]["content"][0]["text"]
+    assert "at least one tag" in second_text
+    assert detail in str(info.value)
+
+
+def test_empty_result_then_good_reply_succeeds(
+    monkeypatch: pytest.MonkeyPatch, config: AppConfig, image: Path
+) -> None:
+    fake = patch_httpx(
+        monkeypatch,
+        [
+            FakeResponse(200, body_with_content('{"tags": [], "caption": ""}')),
+            FakeResponse(200, recorded_body()),
+        ],
+    )
+
+    result = classify_image(image, config=config)
+
+    assert result["tags"][0] == "red"
+    assert len(fake.posts) == 2
+
+
 def test_label_restriction(monkeypatch: pytest.MonkeyPatch, config: AppConfig, image: Path) -> None:
     fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
 
@@ -272,7 +333,7 @@ def test_unreadable_image_is_typed_error(config: AppConfig, tmp_path: Path) -> N
     ("text", "expected"),
     [
         ('{"tags": ["a"], "caption": "c"}', (["a"], "c")),
-        ('```\n{"tags": [], "caption": "c"}\n```', ([], "c")),
+        ('```\n{"tags": ["a"], "caption": "c"}\n```', (["a"], "c")),
         ('Sure! {"tags": ["a"], "caption": " c "} Hope this helps.', (["a"], "c")),
     ],
 )
@@ -282,7 +343,17 @@ def test_parse_reply_tolerates_fences(text: str, expected: tuple[list[str], str]
 
 @pytest.mark.parametrize(
     "text",
-    ["", "no braces", "[1, 2]", '{"tags": ["a"]}', '{"tags": [1], "caption": "c"}', "{bad json}"],
+    [
+        "",
+        "no braces",
+        "[1, 2]",
+        '{"tags": ["a"]}',
+        '{"tags": [1], "caption": "c"}',
+        "{bad json}",
+        '{"tags": [], "caption": "c"}',
+        '{"tags": [" ", ""], "caption": "c"}',
+        '{"tags": ["a"], "caption": "  "}',
+    ],
 )
 def test_parse_reply_rejects(text: str) -> None:
     with pytest.raises(ValueError):

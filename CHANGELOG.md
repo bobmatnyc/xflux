@@ -16,8 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   photo to a Lemonade server's OpenAI-compatible `/chat/completions` endpoint
   (default `http://localhost:13305/api/v1`, model `Qwen3-VL-4B-Instruct-GGUF`) and
   returns normalised tags, a caption and the model name. The original file is
-  never written. A reply that is not valid JSON gets one stricter retry, then a
-  typed error; no default tags are invented. `xflux tag` prints one JSON line per
+  never written. A reply that is not valid JSON, has an empty caption, or leaves
+  no tag (including when `--labels-file` filters out every tag) gets one stricter
+  retry, then a typed error; no default tags are invented and no empty result is
+  returned. `xflux tag` prints one JSON line per
   image and exits 1 if any image failed. Config: `XGEN_LEMONADE_*`. See
   `docs/vision.md`.
 

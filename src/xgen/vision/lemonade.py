@@ -9,12 +9,15 @@ What: classify_image() downscales the photo IN MEMORY (the original file is
       only read, never written), sends it as an image_url data URL with a
       prompt that demands strict JSON {"tags": [...], "caption": "..."}, and
       returns normalised tags, the caption and the model name. A reply that is
-      not valid JSON gets ONE retry with a stricter instruction; a second bad
-      reply raises LemonadeResponseError. No default tags are ever invented.
+      not valid JSON, has an empty caption, or leaves no tag after
+      normalisation and label filtering gets ONE retry with a stricter
+      instruction; a second bad reply raises LemonadeResponseError. No default
+      tags are ever invented and no empty result is ever returned.
       All failures are typed LemonadeError subclasses.
 Test: tests/test_vision_lemonade.py — payload shape (model, data URL, downscaled
       size, timeout), recorded-response parsing, code-fence tolerance,
-      retry-then-error, label restriction, original file untouched.
+      retry-then-error, empty-result rejection, label restriction, original
+      file untouched.
 """
 
 from __future__ import annotations
@@ -44,8 +47,10 @@ _BASE_INSTRUCTION = (
 )
 
 _STRICT_INSTRUCTION = (
-    "Your previous reply was not valid JSON. Reply again with ONLY one JSON object, "
-    'exactly {"tags": [<strings>], "caption": <string>}. No prose, no markdown, '
+    "Your previous reply was not valid JSON, or it had no usable tag or an empty "
+    "caption. Reply again with ONLY one JSON object, "
+    'exactly {"tags": [<strings>], "caption": <string>}, with at least one tag and '
+    "a non-empty caption. No prose, no markdown, "
     "no code fences, no keys other than tags and caption."
 )
 
@@ -84,17 +89,20 @@ class LemonadeHTTPError(LemonadeError):
 
 
 class LemonadeResponseError(LemonadeError):
-    """The model's reply was not the required JSON object, after one stricter retry.
+    """The model's reply was not a usable tag result, after one stricter retry.
 
     Why: Fail-open defaults (empty or generic tags) would silently corrupt a
          photo library's metadata; the caller must see the failure instead.
-    What: reply holds the last raw reply, truncated to 500 characters.
-    Test: test_invalid_json_retries_once_then_raises.
+    What: Raised for invalid JSON, an empty caption, or no tag left after
+          normalisation and label filtering. reply holds the last raw reply,
+          truncated to 500 characters.
+    Test: test_invalid_json_retries_once_then_raises,
+          test_empty_result_retries_once_then_raises.
     """
 
     def __init__(self, detail: str, reply: str) -> None:
         self.reply = reply[:500]
-        super().__init__(f"Lemonade reply is not valid tag JSON: {detail}")
+        super().__init__(f"Lemonade reply is not a usable tag result: {detail}")
 
 
 def encode_image(path: Path, max_edge: int) -> tuple[str, tuple[int, int]]:
@@ -162,7 +170,8 @@ def parse_reply(text: str) -> tuple[list[str], str]:
          is not.
     What: Decodes the span from the first "{" to the last "}", which drops a
           surrounding code fence or sentence. Requires "tags" to be a list of
-          strings and "caption" to be a string.
+          strings with at least one non-blank entry and "caption" to be a
+          non-blank string.
     Test: test_parse_reply_tolerates_fences, test_parse_reply_rejects (parametrised).
     """
     body = text.strip()
@@ -178,7 +187,29 @@ def parse_reply(text: str) -> tuple[list[str], str]:
         raise ValueError('"tags" must be a list of strings')
     if not isinstance(caption, str):
         raise ValueError('"caption" must be a string')
+    # Fail closed: an empty result would be cached as "tagged" downstream.
+    if not any(normalise_label(t) for t in tags):
+        raise ValueError('"tags" holds no non-empty tag')
+    if not caption.strip():
+        raise ValueError('"caption" is empty')
     return [str(t) for t in tags], caption.strip()
+
+
+def _parse_result(reply: str, labels: Sequence[str] | None, max_tags: int) -> tuple[list[str], str]:
+    """Parse `reply` and return (normalised tags, caption); ValueError if no tag survives.
+
+    Why: With a label list, a reply whose tags all fall outside it would yield
+         an empty result that looks like a real one.
+    What: parse_reply(), then normalise_tags(); raises ValueError naming the
+          rejected tags when label filtering leaves none.
+    Test: test_empty_result_retries_once_then_raises.
+    """
+    raw_tags, caption = parse_reply(reply)
+    tags = normalise_tags(raw_tags, labels, max_tags)
+    if not tags:
+        rejected = normalise_tags(raw_tags, None, max_tags)
+        raise ValueError(f"every tag is outside the label list: {', '.join(rejected)}")
+    return tags, caption
 
 
 def _build_messages(
@@ -253,8 +284,10 @@ def classify_image(
          no-upload, fail-closed contract in one place.
     What: Encodes a downscaled copy (config.lemonade_max_edge), asks for strict
           JSON, retries ONCE with a stricter instruction if the reply does not
-          parse, and returns {"tags", "caption", "model"} with tags normalised and,
-          when `labels` is given, restricted to it. Sends one request at a time.
+          parse or yields no tag or no caption, and returns
+          {"tags", "caption", "model"} with tags normalised and, when `labels` is
+          given, restricted to it. tags and caption are never empty. Sends one
+          request at a time.
           Raises LemonadeImageError, LemonadeHTTPError or LemonadeResponseError;
           ValueError for an empty `labels` list.
     Test: tests/test_vision_lemonade.py.
@@ -267,16 +300,16 @@ def classify_image(
 
     reply = _chat(_build_messages(data_url, labels, strict=False), cfg)
     try:
-        raw_tags, caption = parse_reply(reply)
+        tags, caption = _parse_result(reply, labels, cfg.lemonade_max_tags)
     except ValueError:
         reply = _chat(_build_messages(data_url, labels, strict=True), cfg)
         try:
-            raw_tags, caption = parse_reply(reply)
+            tags, caption = _parse_result(reply, labels, cfg.lemonade_max_tags)
         except ValueError as exc:
             raise LemonadeResponseError(str(exc), reply) from exc
 
     return {
-        "tags": normalise_tags(raw_tags, labels, cfg.lemonade_max_tags),
+        "tags": tags,
         "caption": caption,
         "model": cfg.lemonade_model,
     }

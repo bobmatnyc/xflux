@@ -5,7 +5,8 @@ Why: Scripts need a stable, machine-readable way to tag a batch of photos
      cache or pipe into jq.
 What: tag() classifies each path in order, ONE request in flight at a time,
       and prints one JSON line per image:
-      {"path", "tags", "caption", "model", "error"}. A failed image gets
+      {"path", "tags", "caption", "model", "error"}. A success line always has
+      at least one tag and a caption. A failed image gets
       tags [] / caption null / a string error and does not stop the batch.
       Exit code 1 when any image failed, 0 otherwise. No httpx/Pillow import at
       --help time.

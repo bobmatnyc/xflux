@@ -13,7 +13,13 @@ import pytest
 from PIL import Image
 from typer.testing import CliRunner
 
-from tests.test_vision_lemonade import FakeResponse, body_with_content, patch_httpx, recorded_body
+from tests.test_vision_lemonade import (
+    EMPTY_RESULT_CASES,
+    FakeResponse,
+    body_with_content,
+    patch_httpx,
+    recorded_body,
+)
 from xgen.cli import app
 
 runner = CliRunner()
@@ -98,7 +104,38 @@ def test_error_line_and_exit_code(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
     assert rows[0]["error"] is None
     assert rows[1]["tags"] == [] and rows[1]["caption"] is None
     assert "cannot read image" in str(rows[1]["error"])
-    assert "not valid tag JSON" in str(rows[2]["error"])
+    assert "not a usable tag result" in str(rows[2]["error"])
+
+
+@pytest.mark.parametrize(("content", "labels", "detail"), EMPTY_RESULT_CASES)
+def test_empty_result_is_error_line(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    content: str,
+    labels: list[str] | None,
+    detail: str,
+) -> None:
+    """An empty model result prints an error line and exits 1, so no cache marks it tagged."""
+    img = make_image(tmp_path / "a.png")
+    args = ["tag", str(img)]
+    if labels is not None:
+        labels_path = tmp_path / "labels.txt"
+        labels_path.write_text("\n".join(labels) + "\n", encoding="utf-8")
+        args += ["--labels-file", str(labels_path)]
+    patch_httpx(
+        monkeypatch,
+        [
+            FakeResponse(200, body_with_content(content)),
+            FakeResponse(200, body_with_content(content)),
+        ],
+    )
+
+    result = runner.invoke(app, args)
+
+    assert result.exit_code == 1, result.output
+    (row,) = lines(result.stdout)
+    assert row["tags"] == [] and row["caption"] is None
+    assert detail in str(row["error"])
 
 
 def test_labels_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

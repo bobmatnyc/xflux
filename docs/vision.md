@@ -28,7 +28,9 @@ xflux tag photo.jpg --base-url http://localhost:13305/api/v1 --model Qwen3-VL-4B
 
 `--labels-file` holds one label per line; blank lines and lines starting with
 `#` are skipped. With it, the model is asked to choose from the list and any tag
-outside the list is dropped.
+outside the list is dropped. If that drops every tag, the image is reported as
+an error naming the rejected tags (see "Reply parsing"); it is never returned
+as a result with no tags.
 
 ## Output contract
 
@@ -43,15 +45,30 @@ One JSON object per line on stdout, one line per input path, in input order:
   model's order, at most `XGEN_LEMONADE_MAX_TAGS` (default 12).
 - `error`: `null` on success, otherwise the failure message. A failed image has
   `tags: []` and `caption: null`; xgen never invents default tags.
+- A line with `"error": null` always has at least one tag and a non-empty
+  caption. `tags: []` therefore always means failure, and a cache can key on
+  `error` alone.
 - Exit code: `0` when every image succeeded, `1` when any image failed, `2` for
   a usage error (for example an empty labels file).
 
 ## Reply parsing
 
 The prompt asks for exactly `{"tags": [...], "caption": "..."}`. A reply wrapped
-in a markdown code fence or surrounded by a sentence is accepted. A reply that
-still does not parse gets one retry with a stricter instruction; a second bad
-reply is reported as an error for that image.
+in a markdown code fence or surrounded by a sentence is accepted.
+
+A reply is invalid when any of these hold:
+
+- it does not parse as that JSON object;
+- `caption` is empty;
+- `tags` holds no non-empty tag;
+- with `--labels-file`, every tag falls outside the label list.
+
+An invalid reply gets one retry with a stricter instruction. A second invalid
+reply is reported as an error for that image, and the exit code is `1`. For the
+label case the error names the rejected tags, for example
+`every tag is outside the label list: beaches, mountains`. xgen raises an error
+here instead of returning an empty result, so a cache never records an image
+as tagged when it has no tags.
 
 ## Python API
 
@@ -64,8 +81,9 @@ result = classify_image("photo.jpg", labels=["beach", "mountain", "city"])
 
 `classify_image` raises a `LemonadeError` subclass on failure:
 `LemonadeImageError` (unreadable file), `LemonadeHTTPError` (transport, timeout,
-non-2xx status, malformed body) or `LemonadeResponseError` (reply not valid JSON
-after the retry).
+non-2xx status, malformed body) or `LemonadeResponseError` (invalid reply after
+the retry, as defined under "Reply parsing"). A returned result always has at
+least one tag and a non-empty caption.
 
 ## Configuration
 
