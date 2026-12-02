@@ -20,6 +20,7 @@ from PIL import Image
 
 from xgen.config import AppConfig
 from xgen.vision.lemonade import (
+    LemonadeError,
     LemonadeHTTPError,
     LemonadeImageError,
     LemonadeResponseError,
@@ -138,7 +139,7 @@ def test_payload_shape_and_downscale(
     assert content[0]["type"] == "text" and '"tags"' in content[0]["text"]
     assert content[1]["type"] == "image_url"
     assert sent_image_size(payload) == (256, 128)
-    assert fake.init_kwargs == [{"timeout": 42.0}]
+    assert fake.init_kwargs == [{"timeout": 42.0, "trust_env": False}]
     assert image.read_bytes() == before, "original file must not change"
 
 
@@ -381,3 +382,51 @@ def test_config_defaults() -> None:
     assert cfg.lemonade_model == "Qwen3-VL-4B-Instruct-GGUF"
     assert 0 < cfg.lemonade_timeout_s < float("inf")
     assert cfg.lemonade_max_edge == 1024
+
+
+@pytest.mark.parametrize(
+    "base_url", ["http://203.0.113.5:13305/api/v1", "https://vision.example.com/v1", "nohost"]
+)
+def test_classify_refused_host_makes_no_request(
+    monkeypatch: pytest.MonkeyPatch, config: AppConfig, image: Path, base_url: str
+) -> None:
+    """#2: a non-local or malformed base URL fails before the image is read or sent."""
+    fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
+
+    def no_read(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("image was read before the host check")
+
+    monkeypatch.setattr("xgen.vision.lemonade.encode_image", no_read)
+    cfg = config.model_copy(update={"lemonade_base_url": base_url})
+
+    with pytest.raises(LemonadeError, match="allow-remote|malformed"):
+        classify_image(image, config=cfg)
+    assert fake.posts == [] and fake.init_kwargs == []
+
+
+def test_classify_allow_remote_via_env(monkeypatch: pytest.MonkeyPatch, image: Path) -> None:
+    """XGEN_LEMONADE_ALLOW_REMOTE=1 lets classify_image send to a public host."""
+    monkeypatch.setenv("XGEN_LEMONADE_BASE_URL", "http://203.0.113.5:13305/api/v1")
+    monkeypatch.setenv("XGEN_LEMONADE_ALLOW_REMOTE", "1")
+    fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
+
+    classify_image(image, config=AppConfig(_env_file=None))
+
+    assert [url for url, _ in fake.posts] == ["http://203.0.113.5:13305/api/v1/chat/completions"]
+
+
+@pytest.mark.parametrize("allow_remote", [False, True])
+def test_proxy_env_is_ignored(
+    monkeypatch: pytest.MonkeyPatch, config: AppConfig, image: Path, allow_remote: bool
+) -> None:
+    """#2: proxy variables never route a Lemonade request; the client ignores the env."""
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy"):
+        monkeypatch.setenv(name, "http://203.0.113.9:3128")
+    fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
+    cfg = config.model_copy(update={"lemonade_allow_remote": allow_remote})
+
+    classify_image(image, config=cfg)
+
+    assert len(fake.posts) == 1
+    assert [kw.get("trust_env") for kw in fake.init_kwargs] == [False]
+    assert all("proxy" not in kw and "mounts" not in kw for kw in fake.init_kwargs)

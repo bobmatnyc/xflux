@@ -442,10 +442,16 @@ class AppConfig(BaseSettings):
 
     # --- Lemonade (LOCAL vision model for photo tagging) -------------------- #
     # `xflux tag` sends a downscaled in-memory copy of each photo to a Lemonade
-    # server's OpenAI-compatible /chat/completions endpoint. The server is the
-    # owner's own machine (default: this host); no API key, no hosted service.
-    # See docs/vision.md. Override via XGEN_LEMONADE_BASE_URL.
+    # server's OpenAI-compatible /chat/completions endpoint at this URL (default:
+    # this host); no API key. #2: the host must be loopback, private-network,
+    # link-local, localhost/*.localhost or *.local unless lemonade_allow_remote
+    # is set; DNS is not resolved for the check. See docs/vision.md.
+    # Override via XGEN_LEMONADE_BASE_URL.
     lemonade_base_url: str = "http://localhost:13305/api/v1"
+    # Opt in to sending photos to any other host (a public IP or another
+    # hostname). Off by default. Override via XGEN_LEMONADE_ALLOW_REMOTE=1 or
+    # `xflux tag --allow-remote`.
+    lemonade_allow_remote: bool = False
     # Vision-language model name as Lemonade lists it. Override via XGEN_LEMONADE_MODEL.
     lemonade_model: str = "Qwen3-VL-4B-Instruct-GGUF"
     # Per-request timeout (seconds). Explicit and finite: a hung server fails the
