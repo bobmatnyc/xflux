@@ -4,6 +4,7 @@ Full reference for all xgen sub-commands. Run any command with `--help` for
 the same information inline.
 
 All commands are invoked via `uv run xgen <subcommand>` from the project root.
+`uv run xgen --version` prints the installed version and exits.
 
 ---
 
