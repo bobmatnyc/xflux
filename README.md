@@ -167,6 +167,14 @@ XGEN_MLX_CACHE_LIMIT_GB=4
 
 Full reference: see `docs/configuration.md`.
 
+## Photo Tagging (local vision model)
+
+`xflux tag <photos...>` tags and captions photos with a vision model served by a
+Lemonade server you run yourself (default `http://localhost:13305/api/v1`). It sends
+a downscaled in-memory copy of each photo, never modifies the original, uses no
+hosted service and no API key, and prints one JSON line per image. See
+`docs/vision.md`.
+
 ## Documentation
 
 Detailed documentation lives in `docs/`:
@@ -180,6 +188,7 @@ Detailed documentation lives in `docs/`:
 | `docs/memory.md` | Memory management guide |
 | `docs/video.md` | Video generation and Wan2.1 setup |
 | `docs/configuration.md` | All XGEN_* env vars and output layout |
+| `docs/vision.md` | `xflux tag`: photo tags and captions from a local Lemonade vision model |
 | `docs/troubleshooting.md` | Common issues and fixes |
 
 ## Why this stack?

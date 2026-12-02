@@ -61,6 +61,7 @@ Override: `XGEN_OUTPUT_DIR=/path/to/dir`.
 | [develop.md](develop.md) | Photo develop & retouch: RAW decode, crop/white-balance/dehaze/sharpen, generative removal (FLUX Fill/Kontext), `/v1/develop` API |
 | [infographic.md](infographic.md) | Infographic generator: prompt → markdown/mermaid/svg/png. Content via OpenRouter (needs `OPENROUTER_API_KEY`); rendering local. CLI, `/v1/infographic`, MCP, web UI |
 | [generate.md](generate.md) | Generate page + image-provider adapters: Local MLX (default) and Fireworks.ai cloud (unverified/possibly deprecated). Provider registry, unified `/v1/models`, `/v1/generate` img2img, moderation toggle |
+| [vision.md](vision.md) | `xflux tag`: photo tags and captions from a local Lemonade vision model; no upload, originals never modified, JSONL output |
 | [configuration.md](configuration.md) | All XGEN_* env vars, output directory, filename scheme |
 | [troubleshooting.md](troubleshooting.md) | Common issues and fixes |
 | [pipeline.md](pipeline.md) | Narrative pipeline: characters, scenes, shots, plan, status, render, assemble |
