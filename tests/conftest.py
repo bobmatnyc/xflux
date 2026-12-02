@@ -171,14 +171,19 @@ def _preload_mlx_core_at_session_start() -> None:
          present in sys.modules BEFORE the first ``patch.dict`` snapshot is taken.
          ``patch.dict`` therefore includes mlx.core in the saved state and
          correctly restores it on exit — preventing the double-load.
-    What: Imports mlx.core silently; ignores ImportError on non-Metal platforms
-         or CI environments without mlx installed (the shim handles those via
-         _noop already).  Session scope guarantees exactly one import per process.
+    What: On macOS, imports mlx.core silently and ignores ImportError when mlx is
+         absent (the shim handles that via _noop already).  Does nothing on other
+         platforms (Linux CI).  Session scope guarantees one import per process.
     Test: Immediately after session start, sys.modules.get("mlx.core") is not
          None on a system with mlx installed.  Subsequent patch.dict contexts
          in test_generators.py will save and restore it, so test_memory.py tests
          that call _resolve() never trigger a second exec_module for mlx.core.
     """
+    # The Metal double-init this guards against is macOS-only. On Linux CI mlx is
+    # not installed, and a CUDA mlx build without a GPU can raise more than
+    # ImportError at import — so only attempt the pre-load on macOS.
+    if sys.platform != "darwin":
+        return
     try:
         import mlx.core  # noqa: F401
     except ImportError:

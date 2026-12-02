@@ -124,6 +124,9 @@ def test_fast_hist_match_matches_original_with_ties() -> None:
 # ---------------------------------------------------------------------------
 
 
+# timing_sensitive: the 10x argsort/scatter ratio is a CPU property; a shared CI
+# runner measured ~8x. Correctness is still covered by the array_equal check here.
+@pytest.mark.timing_sensitive
 def test_inverse_permutation_scatter_is_fast_and_correct() -> None:
     rng = np.random.default_rng(7)
     n = 10_000_000
