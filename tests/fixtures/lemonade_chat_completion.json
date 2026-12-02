@@ -1,0 +1,21 @@
+{
+  "id": "chatcmpl-synthetic-0001",
+  "object": "chat.completion",
+  "created": 1767225600,
+  "model": "Qwen3-VL-4B-Instruct-GGUF",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"tags\": [\"Red\", \" square \", \"red\", \"Solid  Color\", \"Test Pattern\"], \"caption\": \"A plain red rectangle on a flat background.\"}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 312,
+    "completion_tokens": 31,
+    "total_tokens": 343
+  }
+}

@@ -435,6 +435,25 @@ class AppConfig(BaseSettings):
     # XGEN_VIDEO_EXTEND_VISION_MODEL (e.g. "openai/gpt-4o", "google/gemini-2.5-pro").
     video_extend_vision_model: str = "anthropic/claude-sonnet-4.5"
 
+    # --- Lemonade (LOCAL vision model for photo tagging) -------------------- #
+    # `xflux tag` sends a downscaled in-memory copy of each photo to a Lemonade
+    # server's OpenAI-compatible /chat/completions endpoint. The server is the
+    # owner's own machine (default: this host); no API key, no hosted service.
+    # See docs/vision.md. Override via XGEN_LEMONADE_BASE_URL.
+    lemonade_base_url: str = "http://localhost:13305/api/v1"
+    # Vision-language model name as Lemonade lists it. Override via XGEN_LEMONADE_MODEL.
+    lemonade_model: str = "Qwen3-VL-4B-Instruct-GGUF"
+    # Per-request timeout (seconds). Explicit and finite: a hung server fails the
+    # image instead of stalling the batch. Generous because a cold model load
+    # happens on the first request. Override via XGEN_LEMONADE_TIMEOUT_S.
+    lemonade_timeout_s: float = Field(default=180.0, gt=0)
+    # Long edge (px) of the in-memory copy sent to the model. The original file is
+    # never modified. Override via XGEN_LEMONADE_MAX_EDGE.
+    lemonade_max_edge: int = Field(default=1024, ge=64)
+    # Maximum number of tags kept per image after normalisation.
+    # Override via XGEN_LEMONADE_MAX_TAGS.
+    lemonade_max_tags: int = Field(default=12, ge=1)
+
     # --- Fireworks.ai (cloud text-to-image provider) ------------------------ #
     # Fireworks API key for the cloud "Generate" provider — an optional
     # network provider (alongside OpenRouter, Together and AtlasCloud). Loaded from FIREWORKS_API_KEY or XGEN_FIREWORKS_API_KEY
