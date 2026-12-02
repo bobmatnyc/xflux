@@ -1,11 +1,16 @@
 """Lemonade vision backend: tag and caption a photo with a LOCAL vision model.
 
-Why: Photo tagging must stay on the owner's machines. Lemonade serves local
-     GGUF vision models (e.g. Qwen3-VL-4B) behind an OpenAI-compatible
-     /chat/completions endpoint, so one small httpx call is enough — no SDK,
-     no API key, no hosted service. Kept separate from the ImageProvider seam
+Why: Photo tagging should not upload photos to a hosted service. Lemonade
+     serves local GGUF vision models (e.g. Qwen3-VL-4B) behind an
+     OpenAI-compatible /chat/completions endpoint, so one small httpx call is
+     enough — no SDK, no API key. Photos go to the configured base URL, and
+     check_base_url() refuses any host that is not loopback, private-network,
+     link-local, localhost or mDNS (.local) unless the caller opts in with
+     lemonade_allow_remote (#2). Kept separate from the ImageProvider seam
      (that seam generates images; this one reads them).
-What: classify_image() downscales the photo IN MEMORY (the original file is
+What: classify_image() first checks the base URL host (LemonadeHostError on a
+      refused host or malformed URL, before any file read or request), then
+      downscales the photo IN MEMORY (the original file is
       only read, never written), sends it as an image_url data URL with a
       prompt that demands strict JSON {"tags": [...], "caption": "..."}, and
       returns normalised tags, the caption and the model name. A reply that is
@@ -17,18 +22,20 @@ What: classify_image() downscales the photo IN MEMORY (the original file is
 Test: tests/test_vision_lemonade.py — payload shape (model, data URL, downscaled
       size, timeout), recorded-response parsing, code-fence tolerance,
       retry-then-error, empty-result rejection, label restriction, original
-      file untouched.
+      file untouched, host allow-list and fail-closed URL checks.
 """
 
 from __future__ import annotations
 
 import base64
 import io
+import ipaddress
 import json
 import re
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import TypedDict
+from urllib.parse import urlsplit
 
 from xgen.config import AppConfig
 
@@ -56,6 +63,19 @@ _STRICT_INSTRUCTION = (
 
 _SPACE_RE = re.compile(r"\s+")
 
+#: IP networks accepted without lemonade_allow_remote (#2): loopback, private
+#: (RFC 1918, IPv6 ULA) and link-local.
+_LOCAL_NETWORKS: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+    ipaddress.ip_network("fe80::/10"),
+)
+
 
 class ClassifyResult(TypedDict):
     """Return shape of classify_image()."""
@@ -67,6 +87,21 @@ class ClassifyResult(TypedDict):
 
 class LemonadeError(Exception):
     """Base class for every Lemonade vision failure; callers catch this one type."""
+
+
+class LemonadeHostError(LemonadeError):
+    """The base URL is malformed, or names a non-local host without the opt-in.
+
+    Why: Photos must not leave the local network by accident (#2); a typo or a
+         stray env var pointing at a public host fails before any upload.
+    What: host is the parsed host name, or None when the URL has no usable host.
+    Test: test_check_base_url_refuses, test_check_base_url_malformed,
+          test_classify_refused_host_makes_no_request.
+    """
+
+    def __init__(self, detail: str, host: str | None = None) -> None:
+        self.host = host
+        super().__init__(detail)
 
 
 class LemonadeImageError(LemonadeError):
@@ -103,6 +138,72 @@ class LemonadeResponseError(LemonadeError):
     def __init__(self, detail: str, reply: str) -> None:
         self.reply = reply[:500]
         super().__init__(f"Lemonade reply is not a usable tag result: {detail}")
+
+
+def is_local_host(host: str) -> bool:
+    """Return True when `host` is accepted without lemonade_allow_remote.
+
+    Why: One rule decides which hosts may receive photos by default (#2).
+    What: Accepts `localhost`, names ending `.localhost` or `.local` (mDNS),
+          and IP literals inside _LOCAL_NETWORKS (an IPv4-mapped IPv6 literal
+          is judged by its IPv4 address). Does NOT resolve DNS: any other
+          hostname returns False even if it would resolve to a private IP.
+          Case-insensitive; one trailing dot is ignored.
+    Test: test_check_base_url_allows, test_check_base_url_refuses.
+    """
+    name = host.lower().removesuffix(".")
+    if name == "localhost" or name.endswith((".localhost", ".local")):
+        return True
+    try:
+        addr = ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return any(addr in net for net in _LOCAL_NETWORKS)
+
+
+def check_base_url(base_url: str, *, allow_remote: bool) -> str:
+    """Return the host of `base_url`; raise LemonadeHostError if it may not be used.
+
+    Why: Fail closed before a photo is read or sent (#2). A URL that cannot be
+         parsed is refused, never treated as local.
+    What: Refuses any character below 0x21 or equal to 0x7f (urlsplit drops
+          tab/CR/LF silently while httpx rejects them), then requires an http
+          or https scheme, a non-empty host and a valid port. Then, unless
+          `allow_remote`, requires is_local_host(host). Validates `base_url`
+          exactly as given: _chat sends this same string, unnormalised.
+    Test: test_check_base_url_allows, test_check_base_url_refuses,
+          test_check_base_url_malformed, test_check_base_url_allow_remote,
+          test_check_base_url_control_chars.
+    """
+    # #2: no whitespace or control character may differ between check and send.
+    bad = next((c for c in base_url if ord(c) < 0x21 or ord(c) == 0x7F), None)
+    if bad is not None:
+        raise LemonadeHostError(
+            f"Lemonade base URL {base_url!r} is malformed: "
+            f"contains whitespace or control character {bad!r}"
+        )
+    try:
+        parts = urlsplit(base_url)
+        host = parts.hostname
+        _ = parts.port  # raises ValueError for a non-numeric or out-of-range port
+    except ValueError as exc:
+        raise LemonadeHostError(f"Lemonade base URL {base_url!r} is malformed: {exc}") from exc
+    if parts.scheme not in ("http", "https"):
+        raise LemonadeHostError(
+            f"Lemonade base URL {base_url!r} is malformed: scheme must be http or https"
+        )
+    if not host:
+        raise LemonadeHostError(f"Lemonade base URL {base_url!r} is malformed: no host")
+    if not allow_remote and not is_local_host(host):
+        raise LemonadeHostError(
+            f"Lemonade host {host!r} is not loopback, private-network, link-local, "
+            "localhost or .local; refusing to send photos there. Pass --allow-remote "
+            "or set XGEN_LEMONADE_ALLOW_REMOTE=1 to allow it.",
+            host,
+        )
+    return host
 
 
 def encode_image(path: Path, max_edge: int) -> tuple[str, tuple[int, int]]:
@@ -239,9 +340,12 @@ def _chat(messages: list[dict[str, object]], config: AppConfig) -> str:
     Why: One place owns the URL, timeout, and error normalisation.
     What: POSTs {model, messages, temperature 0, max_tokens, stream false} to
           <lemonade_base_url>/chat/completions with timeout lemonade_timeout_s.
+          Never uses environment or system proxy settings (trust_env=False),
+          so a photo for a local host cannot leave through a proxy (#2).
           Raises LemonadeHTTPError on transport/timeout errors, non-2xx status,
           or a body without choices[0].message.content.
-    Test: test_payload_shape_and_downscale, test_http_error_carries_status.
+    Test: test_payload_shape_and_downscale, test_http_error_carries_status,
+          test_proxy_env_is_ignored.
     """
     import httpx  # noqa: PLC0415 — lazy, same as xgen.infographic.client
 
@@ -254,7 +358,8 @@ def _chat(messages: list[dict[str, object]], config: AppConfig) -> str:
         "stream": False,
     }
     try:
-        with httpx.Client(timeout=config.lemonade_timeout_s) as http:
+        # #2: trust_env=False ignores HTTP(S)_PROXY/ALL_PROXY and the OS proxy.
+        with httpx.Client(timeout=config.lemonade_timeout_s, trust_env=False) as http:
             response = http.post(url, headers={"Content-Type": "application/json"}, json=payload)
     except httpx.HTTPError as exc:
         raise LemonadeHTTPError(f"{type(exc).__name__}: {exc}") from exc
@@ -288,11 +393,14 @@ def classify_image(
           {"tags", "caption", "model"} with tags normalised and, when `labels` is
           given, restricted to it. tags and caption are never empty. Sends one
           request at a time.
-          Raises LemonadeImageError, LemonadeHTTPError or LemonadeResponseError;
-          ValueError for an empty `labels` list.
+          Checks the base URL host first (check_base_url).
+          Raises LemonadeHostError, LemonadeImageError, LemonadeHTTPError or
+          LemonadeResponseError; ValueError for an empty `labels` list.
     Test: tests/test_vision_lemonade.py.
     """
     cfg = config if config is not None else AppConfig()
+    # #2: refuse a non-local host before any file read or HTTP request.
+    check_base_url(cfg.lemonade_base_url, allow_remote=cfg.lemonade_allow_remote)
     if labels is not None and not any(normalise_label(label) for label in labels):
         raise ValueError("labels was given but contains no non-empty label")
 

@@ -43,7 +43,7 @@ def lines(output: str) -> list[dict[str, object]]:
 def test_help_offline() -> None:
     result = runner.invoke(app, ["tag", "--help"])
     assert result.exit_code == 0
-    for flag in ("--base-url", "--model", "--labels-file", "--max-edge"):
+    for flag in ("--base-url", "--model", "--labels-file", "--max-edge", "--allow-remote"):
         assert flag in result.stdout
 
 
@@ -158,3 +158,81 @@ def test_empty_labels_file_is_usage_error(tmp_path: Path) -> None:
     result = runner.invoke(app, ["tag", str(img), "--labels-file", str(labels)])
 
     assert result.exit_code == 2
+
+
+@pytest.mark.parametrize(
+    "base_url", ["http://8.8.8.8/api/v1", "https://vision.example.com/v1", "http:///api/v1"]
+)
+def test_refused_host_is_usage_error_without_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base_url: str
+) -> None:
+    """#2: a non-local or malformed --base-url exits 2 and sends nothing."""
+    a = make_image(tmp_path / "a.png")
+    b = make_image(tmp_path / "b.png")
+    fake = patch_httpx(
+        monkeypatch, [FakeResponse(200, recorded_body()), FakeResponse(200, recorded_body())]
+    )
+
+    result = runner.invoke(app, ["tag", str(a), str(b), "--base-url", base_url])
+
+    assert result.exit_code == 2, result.output
+    assert fake.posts == [] and fake.init_kwargs == []
+    assert lines(result.stdout) == []
+    assert "allow-remote" in result.output or "malformed" in result.output
+
+
+def test_refused_host_from_env_is_usage_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    img = make_image(tmp_path / "a.png")
+    monkeypatch.setenv("XGEN_LEMONADE_BASE_URL", "http://203.0.113.5:13305/api/v1")
+    fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
+
+    result = runner.invoke(app, ["tag", str(img)])
+
+    assert result.exit_code == 2, result.output
+    assert fake.posts == []
+
+
+@pytest.mark.parametrize("via", ["flag", "env"])
+def test_allow_remote_opt_in(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, via: str) -> None:
+    img = make_image(tmp_path / "a.png")
+    fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
+    args = ["tag", str(img), "--base-url", "https://vision.example.com/v1"]
+    if via == "flag":
+        args.append("--allow-remote")
+    else:
+        monkeypatch.setenv("XGEN_LEMONADE_ALLOW_REMOTE", "1")
+
+    result = runner.invoke(app, args)
+
+    assert result.exit_code == 0, result.output
+    assert [url for url, _ in fake.posts] == ["https://vision.example.com/v1/chat/completions"]
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://evil.com\t@localhost:1/api/v1",
+        "http://localhost:9000/api/v1\n",
+        "http://local\rhost:9000/api/v1",
+        "http://localhost:9000/api /v1",
+        "http://localhost:9000/api/v1\x7f",
+    ],
+)
+@pytest.mark.parametrize("allow_remote", [False, True])
+def test_control_char_base_url_is_usage_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base_url: str, allow_remote: bool
+) -> None:
+    """#2: whitespace or a control character in --base-url exits 2 and sends nothing."""
+    img = make_image(tmp_path / "a.png")
+    fake = patch_httpx(monkeypatch, [FakeResponse(200, recorded_body())])
+    args = ["tag", str(img), "--base-url", base_url]
+    if allow_remote:
+        args.append("--allow-remote")
+
+    result = runner.invoke(app, args)
+
+    assert result.exit_code == 2, result.output
+    assert fake.posts == [] and fake.init_kwargs == []
+    assert "malformed" in result.output

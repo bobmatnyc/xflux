@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `xgen.vision.lemonade.classify_image()` sends a downscaled in-memory copy of a
   photo to a Lemonade server's OpenAI-compatible `/chat/completions` endpoint
   (default `http://localhost:13305/api/v1`, model `Qwen3-VL-4B-Instruct-GGUF`; the
-  base URL is user-set and xgen does not check that it is local) and
+  base URL is user-set and its host must be local unless remote hosts are
+  allowed, see below) and
   returns normalised tags, a caption and the model name. The original file is
   never written. A reply that is not valid JSON, has an empty caption, or leaves
   no tag (including when `--labels-file` filters out every tag) gets one stricter
@@ -27,6 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/vision.md`.
   The tag path does not import `psutil` or `xgen.memory_guard`: both are now
   imported only where the RSS watchdog and the Wan subprocess use them.
+- **`xflux tag` refuses a non-local Lemonade host unless `--allow-remote`.**
+  Before any image is read or sent, the base URL host must be `localhost` or
+  `*.localhost`, a `*.local` mDNS name, or a loopback, private (RFC 1918, IPv6
+  ULA) or link-local IP literal. DNS is not resolved, so any other hostname
+  needs the opt-in. Opt in with `--allow-remote` or
+  `XGEN_LEMONADE_ALLOW_REMOTE=1` (`AppConfig.lemonade_allow_remote`). A
+  malformed URL is always refused. `classify_image()` raises
+  `LemonadeHostError`; `xflux tag` reports it as a usage error (exit 2, no
+  JSON lines). See `docs/vision.md` (#2).
 
 - **An "Output folder unavailable" banner, before you do the work** — the output
   root defaults to a removable volume, and until now the only thing that knew it was

@@ -168,7 +168,8 @@ enabled) → nothing.
 
 | Env var | Type | Default | Description |
 |---|---|---|---|
-| `XGEN_LEMONADE_BASE_URL` | str | `http://localhost:13305/api/v1` | Lemonade OpenAI-compatible API base URL |
+| `XGEN_LEMONADE_BASE_URL` | str | `http://localhost:13305/api/v1` | Lemonade OpenAI-compatible API base URL. The host must be loopback, private, link-local, `localhost`/`*.localhost` or `*.local` unless `XGEN_LEMONADE_ALLOW_REMOTE` is set; DNS is not resolved for this check. A malformed URL is always refused |
+| `XGEN_LEMONADE_ALLOW_REMOTE` | bool | `false` | Allow any other base URL host (public IP or other hostname); photos are sent there. Same as `xflux tag --allow-remote` |
 | `XGEN_LEMONADE_MODEL` | str | `Qwen3-VL-4B-Instruct-GGUF` | Vision model name |
 | `XGEN_LEMONADE_TIMEOUT_S` | float | `180` | Per-request timeout in seconds (> 0) |
 | `XGEN_LEMONADE_MAX_EDGE` | int | `1024` | Long edge (px) of the in-memory copy sent |
