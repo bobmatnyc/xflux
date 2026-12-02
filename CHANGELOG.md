@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`xgen --version`.** Prints the installed package version and exits 0 without
+  running a subcommand (#5).
 - **`xflux tag` — photo tags and captions from a Lemonade vision model.**
   `xgen.vision.lemonade.classify_image()` sends a downscaled in-memory copy of a
   photo to a Lemonade server's OpenAI-compatible `/chat/completions` endpoint

@@ -84,6 +84,40 @@ app = typer.Typer(
     add_completion=False,
 )
 
+
+def _package_version() -> str:
+    """Installed package version; falls back to ``xgen.__version__`` when not installed."""
+    from importlib import metadata
+
+    try:
+        return metadata.version("xgen")
+    except metadata.PackageNotFoundError:
+        from xgen import __version__
+
+        return __version__
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(_package_version())
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show the installed version and exit.",
+        ),
+    ] = False,
+) -> None:
+    """Top-level options (``--version``); subcommands are registered below."""
+
+
 # Register the narrative pipeline sub-app (no MLX import; offline-safe).
 app.add_typer(project_app, name="project")
 # Register the themes sub-app (no MLX import; offline-safe).
