@@ -49,7 +49,6 @@ _STRICT_INSTRUCTION = (
     "no code fences, no keys other than tags and caption."
 )
 
-_FENCE_RE = re.compile(r"^```[a-zA-Z0-9_-]*\s*\n?(.*?)\n?```$", re.DOTALL)
 _SPACE_RE = re.compile(r"\s+")
 
 
@@ -161,15 +160,12 @@ def parse_reply(text: str) -> tuple[list[str], str]:
     Why: Small local models often wrap JSON in a markdown fence or add a
          sentence around it; that is recoverable. A missing or mistyped field
          is not.
-    What: Strips one surrounding code fence, then decodes the span from the
-          first "{" to the last "}". Requires "tags" to be a list of strings and
-          "caption" to be a string.
+    What: Decodes the span from the first "{" to the last "}", which drops a
+          surrounding code fence or sentence. Requires "tags" to be a list of
+          strings and "caption" to be a string.
     Test: test_parse_reply_tolerates_fences, test_parse_reply_rejects (parametrised).
     """
     body = text.strip()
-    fenced = _FENCE_RE.match(body)
-    if fenced:
-        body = fenced.group(1).strip()
     start, end = body.find("{"), body.rfind("}")
     if start == -1 or end <= start:
         raise ValueError("no JSON object in reply")
