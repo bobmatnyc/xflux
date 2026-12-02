@@ -31,7 +31,7 @@ the reason. `make ci` deselects all of them.
 |---|---|---|
 | `integration` | Downloads models and renders for real | Deselected everywhere by default |
 | `requires_mlx` | Needs a real `mlx.core` | `tests/test_memory.py::TestMlxShim::test_shim_resolves_real_function_when_present` |
-| `requires_host_volume` | Opens model files under the configured `hf_home` | `tests/test_model_paths.py::TestWanCliFramesAndSteps` (2 tests) |
+| `requires_host_volume` | Opens model files under the configured `hf_home` | None currently |
 | `timing_sensitive` | Asserts a wall-clock speed ratio | `tests/test_mflux_patches.py::test_inverse_permutation_scatter_is_fast_and_correct` |
 
 A new test that needs MLX, a model volume or a fixed CPU speed takes the
