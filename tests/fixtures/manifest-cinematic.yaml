@@ -1,0 +1,104 @@
+version: 1
+
+project:
+  name: "snow-fox"
+  description: "A short cinematic about a red fox in winter"
+  defaults:
+    model: "qwen"
+    edit_model: "qwen-edit"
+    width: 1152
+    height: 1536
+    seed_base: 1000
+    seed_step: 100
+    video:
+      backend: "mflux"
+      frames: 16
+      fps: 12
+    output:
+      binary_dir: null
+    preview:
+      scale: 0.5
+      steps: 4
+      model: "zimage-turbo"
+
+characters:
+  - id: fox
+    name: "Winter Fox"
+    description: "a red fox with a white-tipped tail, amber eyes, alert posture"
+    refs: []
+    ref_strength: 0.75
+    style_tokens: "highly detailed fur, photorealistic"
+    variants:
+      - id: sleeping
+        kind: mood
+        description_delta: "curled up asleep, eyes closed, tail wrapped around body"
+        derived_from: base
+
+scenes:
+  - id: snowfield
+    setting: "vast open snowfield, sparse pine trees at horizon"
+    lighting: "overcast winter sky, soft diffuse light, blue-grey tones"
+    composition: "rule of thirds, subject left, negative space right"
+    style: "cinematic, muted palette, 35mm grain"
+
+  - id: forest_edge
+    setting: "edge of a dark pine forest, snow-laden branches overhead"
+    lighting: "golden hour backlight, long shadows across snow"
+    style: "cinematic, warm amber tones, anamorphic lens flare"
+
+storyboard:
+  - id: s01
+    scene: snowfield
+    characters:
+      - fox
+    action: "fox trots across the snowfield, leaving paw prints"
+    camera:
+      size: WS
+      angle: low
+      composition: rule_of_thirds
+      move:
+        type: push_in
+        magnitude: 0.4
+        speed: slow
+    motion:
+      method: kenburns
+    frames: 16
+
+  - id: s02
+    scene: snowfield
+    characters:
+      - fox@sleeping
+    action: "fox curls into a sleeping ball in the snow"
+    camera:
+      size: CU
+      angle: eye_level
+      lens: short_tele
+      bokeh: true
+    continuity_from: s01
+    motion:
+      method: none
+    keyframes:
+      start:
+        pose: "mid-trot, head turned"
+      end:
+        pose: "fully curled, eyes closed"
+
+  - id: s03
+    scene: forest_edge
+    characters:
+      - fox
+    action: "fox pauses at the tree line, looks back over shoulder"
+    camera:
+      size: MCU
+      angle: eye_level
+      lens: normal
+      move:
+        type: pan
+        direction: right
+        speed: slow
+    overrides:
+      width: 1024
+      height: 1024
+    motion:
+      method: wan
+    frames: 17

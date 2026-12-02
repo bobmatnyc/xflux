@@ -1,0 +1,19 @@
+name: pen-ink-crosshatch-portrait
+description: >
+  Convert a color portrait into a detailed black-and-white pen-and-ink
+  cross-hatch illustration, preserving likeness, pose, and framing.
+model: dev-kontext
+guidance: 2.8
+steps: 28
+target_long_edge: 1024
+reference_thumbnail: thumb.png
+instruction: >
+  Redraw this photograph as a highly detailed black-and-white pen-and-ink
+  illustration: fine cross-hatched and stippled linework for all shading and
+  tonal gradation, no color, no gray wash — only line density creates value.
+  Preserve the subject's exact facial features, expression, pose, hairstyle,
+  and the original composition and framing precisely. Clean white paper
+  background, confident continuous ink linework in the style of classical
+  etching / engraving illustration, crisp fine details in eyes and hair,
+  natural cross-hatch flowing with facial contours.
+tags: ["black-and-white", "line-art", "portrait", "illustration"]

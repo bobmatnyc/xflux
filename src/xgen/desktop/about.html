@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>About xflux</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0b14;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    /* Whole About screen is clickable to close (see the click handler). */
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .about {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .mark {
+    width: 96px;
+    height: 96px;
+    filter: drop-shadow(0 6px 28px rgba(139, 60, 240, 0.35));
+  }
+  .wordmark {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: linear-gradient(135deg, #2f6bff, #8b3cf0 50%, #e24bf2);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .version {
+    margin-top: -12px;
+    color: #6b7185;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+  }
+  .tagline {
+    color: #9aa0b4;
+    font-size: 13px;
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.5;
+  }
+  .hint {
+    margin-top: 4px;
+    color: #4a4f63;
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+</style>
+</head>
+<body>
+  <div class="about">
+    <svg class="mark" viewBox="0 0 64 64" role="img" aria-label="xflux">
+      <defs>
+        <linearGradient id="xfg" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#2f6bff" />
+          <stop offset=".5" stop-color="#8b3cf0" />
+          <stop offset="1" stop-color="#e24bf2" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#0a0b14" />
+      <g stroke="url(#xfg)" stroke-width="9" stroke-linecap="round" fill="none">
+        <path d="M11 13 L37 51" />
+        <path d="M11 51 L37 13" />
+      </g>
+      <g fill="url(#xfg)">
+        <rect x="41" y="10.5" width="13" height="5" rx="2.5" />
+        <rect x="44" y="20" width="10" height="5" rx="2.5" />
+        <rect x="47" y="29.5" width="7" height="5" rx="2.5" />
+        <rect x="43" y="39" width="11" height="5" rx="2.5" />
+        <rect x="46" y="48.5" width="8" height="5" rx="2.5" />
+      </g>
+    </svg>
+    <div class="wordmark">xflux</div>
+    <div class="version">v{{VERSION}}</div>
+    <div class="tagline">Fast, local image &amp; video generation for Apple Silicon.</div>
+    <div class="hint">Click anywhere to close</div>
+  </div>
+  <script>
+    // The About panel is its OWN pywebview window (the main app window stays put
+    // behind it). Clicking anywhere closes just this window via its own native
+    // bridge — window.pywebview.api here is THIS window's js_api (_AboutWindowApi),
+    // whose close() calls destroy() on this window. The title-bar close button
+    // works too. pywebview injects window.pywebview asynchronously, so guard for
+    // it not being ready yet; if it's absent the click is ignored gracefully (the
+    // bridge is up within moments of the window painting — and the title-bar
+    // close button is always available as a fallback).
+    document.addEventListener("click", function () {
+      var api = window.pywebview && window.pywebview.api;
+      if (api && typeof api.close === "function") {
+        try { api.close(); } catch (e) { /* bridge not ready — ignore */ }
+      }
+    });
+  </script>
+</body>
+</html>

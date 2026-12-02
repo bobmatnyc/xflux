@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Improve</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="improve-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Improve</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Improve</span>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="improve-app" class="improve-main">
+    <!--
+      Horizontal "improvements" toolbar: one split-button per develop op
+      (enumerated from the old settings-list accordion — lens, AI enhance,
+      white balance, dehaze/sharpen, generative removal), plus a plain
+      Quality control. Each split-button has a caret on the LEFT (opens a
+      settings dropdown, id="{key}-row-header"/"{key}-row-body" — unchanged
+      from the old accordion, just re-skinned) and a toggle label on the
+      RIGHT (the {key}-enable checkbox, wrapped in a <label for> so a native
+      click toggles it with zero extra JS). See setupSettingRow() in
+      improve.js for the wiring (unchanged behavior/ids, only the DOM query
+      selector + CSS classes moved from .setting-row to .tb-item).
+    -->
+    <div id="improve-toolbar" class="improve-toolbar" role="toolbar" aria-label="Develop settings">
+      <div class="tb-item" data-setting="lens">
+        <button
+          type="button"
+          id="lens-row-header"
+          class="tb-caret"
+          aria-expanded="false"
+          aria-controls="lens-row-body"
+          aria-haspopup="true"
+          aria-label="Lens upgrade settings"
+        ><span class="tb-caret-glyph" aria-hidden="true"></span></button>
+        <label class="tb-toggle" for="lens-enable">
+          <input type="checkbox" id="lens-enable" class="tb-toggle-input" aria-label="Enable lens upgrade">
+          <span class="tb-toggle-text">Lens upgrade</span>
+        </label>
+        <div id="lens-row-body" class="tb-dropdown" hidden>
+          <button type="button" id="upgrade-lens-btn" class="upgrade-lens-btn">Apply tuned defaults</button>
+          <p class="hint">
+            A tuned set of subtle "expensive lens" adjustments (defringe,
+            clarity, tone, vibrance, acutance). Fine-tune any of them below.
+          </p>
+          <label for="defringe">Defringe
+            <input type="range" id="defringe" min="0" max="1" step="0.05" value="0">
+            <output id="defringe-out" for="defringe">0%</output>
+          </label>
+          <label for="clarity">Clarity
+            <input type="range" id="clarity" min="0" max="1" step="0.05" value="0">
+            <output id="clarity-out" for="clarity">0%</output>
+          </label>
+          <label for="tone">Tone
+            <input type="range" id="tone" min="0" max="1" step="0.05" value="0">
+            <output id="tone-out" for="tone">0%</output>
+          </label>
+          <label for="vibrance">Vibrance
+            <input type="range" id="vibrance" min="0" max="1" step="0.05" value="0">
+            <output id="vibrance-out" for="vibrance">0%</output>
+          </label>
+          <label for="acutance">Acutance
+            <input type="range" id="acutance" min="0" max="1" step="0.05" value="0">
+            <output id="acutance-out" for="acutance">0%</output>
+          </label>
+        </div>
+      </div>
+
+      <div class="tb-item" data-setting="ai-enhance">
+        <button
+          type="button"
+          id="ai-enhance-row-header"
+          class="tb-caret"
+          aria-expanded="false"
+          aria-controls="ai-enhance-row-body"
+          aria-haspopup="true"
+          aria-label="AI enhance settings"
+        ><span class="tb-caret-glyph" aria-hidden="true"></span></button>
+        <label class="tb-toggle" for="ai-enhance-enable">
+          <input type="checkbox" id="ai-enhance-enable" class="tb-toggle-input" aria-label="Enable AI enhance">
+          <span class="tb-toggle-text">AI enhance</span>
+        </label>
+        <div id="ai-enhance-row-body" class="tb-dropdown" hidden>
+          <div class="ai-enhance-mode" role="radiogroup" aria-label="AI enhance mode">
+            <label><input type="radio" name="ai-enhance-mode" value="faithful" id="ai-enhance-mode-faithful" checked> Enhance detail (faithful)</label>
+            <label><input type="radio" name="ai-enhance-mode" value="creative" id="ai-enhance-mode-creative"> Creative re-render</label>
+          </div>
+
+          <div id="ai-enhance-faithful-fields">
+            <p class="hint">
+              Faithful AI detail via SeedVR2 &mdash; adds real resolution
+              and keeps the people, faces, and fine structures. Slow model
+              download on first use.
+            </p>
+            <label for="ai-enhance-upscale">Upscale factor
+              <select id="ai-enhance-upscale">
+                <option value="1x">1&times; (detail only, no resize)</option>
+                <option value="2x" selected>2&times;</option>
+              </select>
+            </label>
+            <!-- #119: softness is mflux's INPUT pre-downsample, not an output
+                 guard: SeedVR2 bicubic-shrinks the input by 1 + softness*7 and
+                 back up again BEFORE diffusion, so every step costs real source
+                 resolution. Ships at 0 (mflux's own default); the 0-1 range maps
+                 to mflux's full 1x-8x span, so max/step stay as they were. -->
+            <label for="ai-enhance-softness">Softness (input downsample)
+              <input type="range" id="ai-enhance-softness" min="0" max="1" step="0.05" value="0">
+              <output id="ai-enhance-softness-out" for="ai-enhance-softness">0%</output>
+            </label>
+            <p class="hint">
+              Shrinks the photo before the AI sees it (0% = full resolution,
+              100% = 8&times; smaller). Higher means <em>less</em> of your
+              source detail reaches the model. Leave at 0 unless the source is
+              genuinely soft or noisy and enhancing amplifies that.
+            </p>
+            <label>
+              <input type="checkbox" id="ai-enhance-text-guard" checked>
+              Preserve text &amp; fine detail
+            </label>
+            <p class="hint">
+              Keeps small text and fine lettering faithful (AI upscalers
+              reinvent tiny text). Uncheck for maximum AI detail.
+            </p>
+            <label for="ai-enhance-text-guard-strength" id="ai-enhance-text-guard-strength-label">
+              Text guard strength
+              <input type="range" id="ai-enhance-text-guard-strength" min="0" max="1" step="0.05" value="1">
+              <output id="ai-enhance-text-guard-strength-out" for="ai-enhance-text-guard-strength">100%</output>
+            </label>
+            <label for="ai-enhance-blend">Plain-upscale blend
+              <input type="range" id="ai-enhance-blend" min="0" max="1" step="0.05" value="0.5">
+              <output id="ai-enhance-blend-out" for="ai-enhance-blend">50%</output>
+            </label>
+            <p class="hint">
+              How far the AI result is pulled back toward a plain (non-AI)
+              upscale of the same photo. SeedVR2 strips flat-region film grain
+              and over-sharpens edges; 50% restores most of that at almost no
+              cost in resolved detail. 0% = raw AI result, 100% = no AI detail
+              at all.
+            </p>
+          </div>
+
+          <div id="ai-enhance-creative-fields" hidden>
+            <p class="hint">
+              Generative re-render &mdash; reinvents detail with a
+              diffusion model. It <strong>WILL alter fine features</strong>
+              (distant faces, small figures, text, portholes, rigging).
+              For faithful sharpening that preserves real detail, use
+              Enhance detail (faithful) instead. Best for large subjects
+              or intentional artistic rework. This is
+              <strong>slow (can take several minutes)</strong> and uses a
+              large local model.
+            </p>
+            <label for="ai-enhance-amount">Rework amount
+              <input type="range" id="ai-enhance-amount" min="0" max="1" step="0.05" value="0.35">
+              <output id="ai-enhance-amount-out" for="ai-enhance-amount">35%</output>
+            </label>
+            <p class="hint">
+              Higher = more detail rework. Kept within a range that
+              preserves the people and scene.
+            </p>
+            <label for="ai-enhance-instruction">Instruction (optional)
+              <input
+                type="text"
+                id="ai-enhance-instruction"
+                placeholder="Leave blank to use the tuned default instruction"
+              >
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="tb-item" data-setting="wb">
+        <button
+          type="button"
+          id="wb-row-header"
+          class="tb-caret"
+          aria-expanded="false"
+          aria-controls="wb-row-body"
+          aria-haspopup="true"
+          aria-label="White balance settings"
+        ><span class="tb-caret-glyph" aria-hidden="true"></span></button>
+        <label class="tb-toggle" for="wb-enable">
+          <input type="checkbox" id="wb-enable" class="tb-toggle-input" aria-label="Enable white balance">
+          <span class="tb-toggle-text">White balance</span>
+        </label>
+        <div id="wb-row-body" class="tb-dropdown" hidden>
+          <label class="wb-auto-label"><input type="checkbox" id="wb-auto"> Auto white balance</label>
+          <label for="wb-temp">Temperature
+            <input type="range" id="wb-temp" min="-1" max="1" step="0.01" value="0">
+            <output id="wb-temp-out" for="wb-temp">0.00</output>
+          </label>
+          <label for="wb-tint">Tint
+            <input type="range" id="wb-tint" min="-1" max="1" step="0.01" value="0">
+            <output id="wb-tint-out" for="wb-tint">0.00</output>
+          </label>
+        </div>
+      </div>
+
+      <div class="tb-item" data-setting="dehaze">
+        <button
+          type="button"
+          id="dehaze-row-header"
+          class="tb-caret"
+          aria-expanded="false"
+          aria-controls="dehaze-row-body"
+          aria-haspopup="true"
+          aria-label="Dehaze and sharpen settings"
+        ><span class="tb-caret-glyph" aria-hidden="true"></span></button>
+        <label class="tb-toggle" for="dehaze-enable">
+          <input type="checkbox" id="dehaze-enable" class="tb-toggle-input" aria-label="Enable dehaze and sharpen">
+          <span class="tb-toggle-text">Dehaze &amp; sharpen</span>
+        </label>
+        <div id="dehaze-row-body" class="tb-dropdown" hidden>
+          <label for="dehaze">Dehaze
+            <input type="range" id="dehaze" min="0" max="1" step="0.01" value="0">
+            <output id="dehaze-out" for="dehaze">0.00</output>
+          </label>
+          <label for="sharpen">Sharpen
+            <input type="range" id="sharpen" min="0" max="2" step="0.01" value="0">
+            <output id="sharpen-out" for="sharpen">0.00</output>
+          </label>
+        </div>
+      </div>
+
+      <div class="tb-item" data-setting="removal">
+        <button
+          type="button"
+          id="removal-row-header"
+          class="tb-caret"
+          aria-expanded="false"
+          aria-controls="removal-row-body"
+          aria-haspopup="true"
+          aria-label="Generative removal settings"
+        ><span class="tb-caret-glyph" aria-hidden="true"></span></button>
+        <label class="tb-toggle" for="removal-enable">
+          <input type="checkbox" id="removal-enable" class="tb-toggle-input" aria-label="Enable generative removal">
+          <span class="tb-toggle-text">Remove object</span>
+        </label>
+        <div id="removal-row-body" class="tb-dropdown" hidden>
+          <label for="remove-instruction">Removal instruction (dev-kontext, no mask)
+            <input
+              type="text"
+              id="remove-instruction"
+              placeholder="e.g. remove the trash can on the left"
+            >
+          </label>
+        </div>
+      </div>
+
+      <div class="tb-item tb-item-static" data-setting="quality">
+        <label class="tb-static-label" for="develop-quality-select">Quality</label>
+        <select id="develop-quality-select" aria-label="Develop quality">
+          <option value="fast">Fast</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="best">Best</option>
+        </select>
+      </div>
+
+      <!--
+        Page-level action, deliberately NOT a `.tb-item` split-button: it has
+        no caret, no enable toggle and no dropdown. It lives here rather than
+        in the viewer toolbar because everything it touches is in THIS toolbar
+        — the five op toggles and Quality — and nothing in the viewer toolbar
+        (zoom, crop, Upload, Save, Copy) is a develop setting. See
+        resetToDefaults() in improve.js; the ghost styling + `margin-left:auto`
+        in style.css keep it from reading as a seventh develop op.
+      -->
+      <button
+        type="button"
+        id="reset-defaults-btn"
+        title="Reset every develop setting to its shipped default"
+        aria-label="Reset every develop setting to its shipped default"
+      >Reset to defaults</button>
+    </div>
+
+    <section id="compare-viewer" class="viewer">
+      <div class="viewer-toolbar">
+        <button type="button" id="zoom-out-btn" title="Zoom out">&minus;</button>
+        <button type="button" id="zoom-in-btn" title="Zoom in">+</button>
+        <button type="button" id="zoom-fit-btn" title="Fit to frame">Fit</button>
+        <button type="button" id="zoom-100-btn" title="Actual pixels (100%)">1:1</button>
+        <span id="zoom-level" class="zoom-level">100%</span>
+        <button
+          type="button"
+          id="crop-to-view-btn"
+          title="Crop to view"
+          aria-label="Crop to view — set the crop box to the currently visible region"
+          disabled
+        >Crop to view</button>
+        <label class="crop-aspect-ratio-label" for="crop-aspect-ratio">
+          Aspect
+          <select id="crop-aspect-ratio" aria-label="Crop aspect ratio constraint">
+            <option value="free" selected>Free</option>
+            <option value="16:9">16:9</option>
+            <option value="1:1">1:1</option>
+            <option value="4:3">4:3</option>
+            <option value="3:2">3:2</option>
+          </select>
+        </label>
+        <span id="crop-staged-indicator" class="crop-staged-indicator" hidden>
+          Crop: <span id="crop-staged-size">0&times;0</span>
+          <button
+            type="button"
+            id="crop-staged-clear"
+            title="Clear staged crop"
+            aria-label="Clear staged crop"
+          >&#10005;</button>
+        </span>
+        <button type="button" id="upload-btn" title="Upload photo" aria-label="Upload a photo to develop">&#8593; Upload</button>
+        <button type="button" id="save-result-btn" title="Save result" disabled>&#8681; Save</button>
+        <button
+          type="button"
+          id="copy-result-btn"
+          title="Copy result to clipboard"
+          aria-label="Copy the develop result to the clipboard"
+          hidden
+          disabled
+        >Copy</button>
+        <span class="save-as-wrap">
+          <button
+            type="button"
+            id="save-as-btn"
+            title="Save as…"
+            aria-label="Save result as a chosen format"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="save-as-menu"
+            disabled
+          >Save As &#9662;</button>
+          <div id="save-as-menu" class="save-as-menu" role="menu" aria-label="Save as format" hidden>
+            <button
+              type="button"
+              id="save-as-change-folder"
+              class="save-as-folder-btn"
+              role="menuitem"
+              aria-label="Choose or change the folder Save writes into"
+              hidden
+            >Save to folder&hellip;</button>
+            <div id="save-as-folder-divider" class="save-as-divider" hidden></div>
+            <button type="button" class="save-as-format" role="menuitem" data-format="jpeg">JPEG</button>
+            <button type="button" class="save-as-format" role="menuitem" data-format="png">PNG</button>
+            <button type="button" class="save-as-format" role="menuitem" data-format="tiff">TIFF</button>
+          </div>
+        </span>
+        <button
+          type="button"
+          id="save-photos-btn"
+          title="Import into Apple Photos"
+          aria-label="Import the develop result into Apple Photos"
+          hidden
+          disabled
+        >Save to Photos</button>
+        <span class="hint viewer-hint">Scroll to zoom, drag to pan — synced across both panes</span>
+      </div>
+      <div class="viewer-panes">
+        <div class="viewer-pane">
+          <h3>Before</h3>
+          <div
+            id="before-frame"
+            class="viewer-frame"
+            aria-label="Before photo — drag and drop, or paste, a photo here"
+          >
+            <img id="before-img" class="viewer-img" alt="Before" hidden>
+            <p id="before-placeholder" class="viewer-placeholder before-frame-hint">
+              Drop or paste a photo, or press Upload.
+            </p>
+          </div>
+        </div>
+        <div class="viewer-pane">
+          <h3>After</h3>
+          <div id="after-frame" class="viewer-frame">
+            <img id="after-img" class="viewer-img" alt="After" hidden>
+            <p id="after-placeholder" class="viewer-placeholder">Run Develop to see the result</p>
+            <!--
+              Grok-style "developing" overlay, shown while a develop job is
+              queued/running (see improve.js startDevelopOverlay()). The
+              percentage shown is an ESTIMATE only -- GET /v1/jobs/{id}
+              returns just a status string (queued|running|succeeded|failed),
+              with no numeric backend progress -- so this is a purely
+              client-side, time-based animation, not a real measurement.
+            -->
+            <div id="develop-overlay" class="develop-overlay" hidden>
+              <img id="develop-overlay-backdrop" class="develop-overlay-backdrop" alt="" hidden>
+              <div class="develop-overlay-content">
+                <div id="develop-overlay-ring" class="develop-overlay-ring">
+                  <div class="develop-overlay-ring-hole">
+                    <span id="develop-overlay-percent" class="develop-overlay-percent">0%</span>
+                  </div>
+                </div>
+                <span id="develop-overlay-label" class="develop-overlay-label">Queued&hellip;</span>
+                <span id="develop-overlay-elapsed" class="develop-overlay-elapsed">0:00</span>
+                <span id="develop-overlay-stage-elapsed" class="develop-overlay-stage-elapsed"></span>
+                <p id="develop-overlay-stage-summary" class="develop-overlay-stage-summary"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <form id="improve-form" class="improve-form">
+      <input
+        type="file"
+        id="source-file"
+        name="file"
+        required
+        hidden
+        accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2"
+      >
+
+      <!-- Develop stays the hero CTA, always visible below the viewer — see
+           .improve-main's flex-column layout (toolbar auto height, .viewer
+           flex:1 min-height:0, this bar auto height) in style.css, which
+           guarantees this bar is never pushed below the window fold. -->
+      <div class="develop-bar">
+        <button type="submit" id="submit-btn">&#10024; Develop</button>
+      </div>
+    </form>
+
+    <p id="status-msg" class="status-msg" role="status" aria-live="polite"></p>
+    <p id="error-msg" class="error-msg" role="alert" hidden></p>
+  </main>
+
+  <script src="/native-save.js"></script>
+  <script src="/upload-bytes.js"></script>
+  <script src="/copy-image.js"></script>
+  <script src="/error-copy.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/improve.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# uv / venv
+.venv/
+.venv-wan/
+venv/
+.python-version
+
+# Type checking
+.mypy_cache/
+
+# Linting
+.ruff_cache/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Generated media — never commit model outputs
+output/
+outputs/
+*.mp4
+*.png
+*.jpg
+*.jpeg
+*.webp
+!src/xgen/styles/builtin/**/thumb.png
+!packaging/desktop-app/*.png
+
+# Model weights — multi-GB, kept on external volumes
+models/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+mlx_model/
+*.npz
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+Thumbs.db
+
+# Project tooling
+.claude-mpm/
+.claude/skills/
+.env
+.env.local
+.mcp.json
+*.log
+.trusty-search/
+
+# git worktrees for feature branches
+.worktrees/
+
+# local tooling state
+.trusty-tools/
+.claude/settings.json.bak
+.claude/settings.local.json
+.claude/agents/.dependency_cache
+.claude/agents/.mpm_deployment_state
+
+# >>> trusty-mpm harness scaffolding (auto-managed by tm, issue #3427) >>>
+.claude/agents/
+.claude/skills/
+.claude/output-styles/
+.trusty-mpm/sessions/
+# <<< trusty-mpm harness scaffolding <<<
+
+# Secrets, local config and agent/session state — never commit
+.env*
+!.env.example
+.envrc
+.claude/settings.json
+.claude/settings*.bak*
+.claude/.lock
+.claude.json
+.trusty-mpm/
+.claude-mpm/
+sessions/
+TASK.md
+logs/
+*.sparsebundle
+.xgen/

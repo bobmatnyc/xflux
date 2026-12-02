@@ -1,0 +1,40 @@
+xgen (xflux)
+Copyright (c) 2026 Bob Matsuoka. Licensed under the MIT License (see LICENSE).
+
+This project bundles the following third-party software. Each is used under
+its own license, reproduced or referenced below.
+
+--------------------------------------------------------------------------------
+Mermaid 11.6.0
+File: src/xgen/lightbox/static/mermaid.min.js
+Source: https://github.com/mermaid-js/mermaid
+License: MIT
+Copyright (c) 2014-2022 Knut Sveidqvist
+
+--------------------------------------------------------------------------------
+Pico CSS 2.1.1
+File: src/xgen/lightbox/static/vendor/pico.min.css
+Source: https://picocss.com
+License: MIT
+Copyright (c) 2019-2025 Pico
+
+--------------------------------------------------------------------------------
+MIT License (applies to each component above, with its own copyright line)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

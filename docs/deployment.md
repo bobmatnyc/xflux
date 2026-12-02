@@ -1,0 +1,232 @@
+# Deployment & Local Build Guide
+
+How to build, install, update, and remove xflux/xgen on a Mac from a local
+checkout — no package registry. Generation runs on-device; the optional
+network providers are listed in the README.
+
+---
+
+## Prerequisites
+
+| Requirement | Why | Install |
+|---|---|---|
+| Apple Silicon Mac (M1 or later) | MLX targets the Metal GPU / unified memory architecture | — |
+| [uv](https://docs.astral.sh/uv/) | Sole dependency manager — no pip, no conda, no poetry | `brew install uv` |
+| Python 3.13 | Pinned runtime (`requires-python = ">=3.13"` in `pyproject.toml`) | `uv python install 3.13` (uv also does this automatically on first `uv sync`) |
+| ffmpeg | Keyframe→MP4 assembly for `xflux video --backend mflux` | `brew install ffmpeg` |
+| Xcode Command Line Tools | Provides `codesign`, used by `make app`/`make install-app` to ad-hoc sign the desktop bundle | `xcode-select --install` |
+
+Xcode Command Line Tools are a **new** requirement as of the desktop app
+(`make app`): `install-app` in the `Makefile` runs
+`codesign --force --deep --sign - "$(INSTALLED_APP_DIR)"` unconditionally when
+`codesign` is on `PATH`, falling back to a warning (unsigned app) if it is
+absent. If you only use the CLI (`xflux image`, `xflux video`, `xflux serve`),
+Xcode CLT is not required.
+
+---
+
+## Build & install flows
+
+All flows are `make` targets — there is exactly one documented way to do each
+of these (see the repo's `CLAUDE.md` "Single-path commands").
+
+### 1. `make install` — runtime + dev dependencies
+
+```bash
+git clone <repo> xflux && cd xflux
+make install       # wraps: uv sync
+```
+
+Creates/updates the project-local `.venv/` with all runtime and dev
+dependencies from `uv.lock`. This is the only step required to run
+`uv run xgen ...` or `uv run pytest`.
+
+### 2. `make install-cli` — the `xflux` command on PATH
+
+```bash
+make install-cli   # symlinks bin/xflux -> ~/.local/bin/xflux
+```
+
+Prints a reminder to add `~/.local/bin` to `PATH` if it isn't already there.
+`bin/xflux` is a bash launcher that resolves the project root (via `XGEN_HOME`
+or by following its own symlink) and forwards to `uv run --project <root>
+xgen`, so `xflux` works from any directory once installed. Reverse with
+`make uninstall-cli`.
+
+### 3. `make app` / `make install-app` — the native desktop app
+
+```bash
+uv sync --extra desktop   # one-time: installs pywebview + fastapi/uvicorn
+make app                  # alias for install-app
+```
+
+`make app` is an alias for `install-app`, which depends on `desktop-app`:
+
+1. **`desktop-app`** stages an intermediate bundle at `dist/xflux.app` from
+   the templates in `packaging/desktop-app/` (`launch.sh.template`,
+   `Info.plist.template`), substituting the project root, bundle ID
+   (`com.matsuoka.xflux`), and version (read from `pyproject.toml`).
+2. **`install-app`** copies that bundle to `/Applications/xflux.app` by
+   default (replacing any prior copy), then ad-hoc signs it:
+   `codesign --force --deep --sign - "/Applications/xflux.app"`. If
+   `codesign` is unavailable, it prints a warning and installs the bundle
+   unsigned.
+
+Installing into `/Applications` may require admin rights depending on the
+machine; if `make app` fails with a permission error, either re-run as
+`sudo make app`, or install into your user folder instead via
+`make app APP_INSTALL_DIR=~/Applications` (the install directory is fully
+overridable through the `APP_INSTALL_DIR` make variable).
+
+The installed app execs `uv run --project <this checkout> python -m
+xgen.desktop.launcher` — it does **not** vendor Python or dependencies, so the
+checkout it was built from must continue to exist at the same path. See
+`docs/desktop.md` for the full runtime architecture and troubleshooting.
+
+### 4. `make build` — wheel + sdist
+
+```bash
+make build   # uv build -> dist/*.whl, dist/*.tar.gz
+```
+
+Used by `make release` (tags + publishes a GitHub release); not required for
+local development or the CLI/app flows above.
+
+### 5. `make check` — the quality gate
+
+```bash
+make check   # lint (ruff format --check + ruff check + mypy --strict src/) + pytest
+```
+
+Run this before opening a PR. `pytest`'s default `addopts` skip
+`@pytest.mark.integration` tests (anything that needs model weights or
+network), so `make check` never triggers a download.
+
+---
+
+## Where everything lives after install
+
+| Item | Location | Notes |
+|---|---|---|
+| Project checkout | wherever you `git clone`d it | source of truth; the desktop app and `xflux` launcher both resolve back to this path |
+| uv-managed venv | `<checkout>/.venv/` | created by `make install` |
+| `xflux` CLI symlink | `~/.local/bin/xflux` | created by `make install-cli`; must be on `PATH` |
+| Desktop app | `/Applications/xflux.app` | created by `make app`/`make install-app`; ad-hoc signed; override with `APP_INSTALL_DIR` |
+| Desktop app build artifact | `<checkout>/dist/xflux.app` | intermediate, git-ignored, regenerated by `make app` |
+| HuggingFace model cache | `$XGEN_HF_HOME` (default `~/.cache/huggingface`) | shared cache; also holds the HF auth token (`HF_HOME/token`) |
+| Wan2.1 model weights | `$XGEN_WAN_MODEL_DIR` / `$XGEN_WAN_I2V_MODEL_DIR` | separate from the HF cache; see `docs/video.md` |
+| Generated output | `$XGEN_OUTPUT_DIR` (default `~/xflux/output`) | date-nested by default; see `docs/configuration.md` |
+| **User-global presets** | `~/Library/Application Support/xflux/presets/` | macOS-standard location (see below) |
+| **User-global themes** | `~/Library/Application Support/xflux/themes/` | macOS-standard location |
+| **User-global style templates** | `~/Library/Application Support/xflux/style-templates/` | macOS-standard location; CRUD writes (`xgen style template` create/edit/delete, `/v1/style/templates` API) target this directory |
+| **Render lock** | `~/.xgen/render.lock` | deliberately NOT under Application Support — see note below |
+| Project-local `.env` | `<checkout>/.env` | per-checkout config override, not a user-global preference; see `docs/configuration.md` |
+
+### Why presets/themes/styles moved but the render lock didn't
+
+Presets, themes, and style templates are **user content** — the macOS
+convention for per-user application data is
+`~/Library/Application Support/<app>/`, so that's where they now live. The
+base directory can be overridden with `XGEN_SUPPORT_DIR` (see
+`docs/configuration.md`).
+
+`~/.xgen/render.lock` is **process-coordination state**, not user content —
+it's an advisory `flock()` file that serialises renders across every xgen
+process on the machine, regardless of which checkout or clone started them.
+Moving it alongside a checkout-specific `XGEN_SUPPORT_DIR` override would risk
+two clones locking on different files and rendering concurrently — the exact
+failure the lock exists to prevent. It stays home-anchored at
+`~/.xgen/render.lock` on purpose (`AppConfig.render_lock_path`, overridable
+via `XGEN_RENDER_LOCK_PATH` if you need a different path for automation).
+
+### One-time auto-migration
+
+If you're upgrading from a version that stored presets/themes/style-templates
+under `~/.xgen/`, they migrate automatically and silently the first time any
+command resolves the global tier (e.g. `xflux preset list`, `xflux theme
+list`, `xflux style template list`, or generation with `--preset`/`--theme`).
+For each of `presets/`, `themes/`, `style-templates/`: if the new
+Application-Support location is absent and the legacy `~/.xgen/<name>`
+directory exists, it is moved (`shutil.move`) into place. If the new location
+already exists, the legacy directory is left untouched (no clobbering, no
+merging). `~/.xgen/render.lock` and `~/.xgen` itself are never touched or
+removed by this migration. See `src/xgen/paths.py` for the implementation.
+
+---
+
+## Model / HuggingFace first-time setup
+
+Model weights are **not** bundled with the repo or the wheel — they download
+from HuggingFace on first use of a given model, into `$XGEN_HF_HOME`. See
+`docs/models.md` for the full registry, per-model weight sizes (roughly
+10–100+ GB depending on the model — `qwen`/`qwen-2512` are the largest at
+~101 GB shared), and measured peak memory. `xflux doctor` reports whether
+`HF_HOME` exists and is writable. No xgen-specific auth step is required for
+the models used by default; gated models (if any) use the standard
+`huggingface-cli login` token flow, stored under `HF_HOME/token` and picked up
+automatically.
+
+---
+
+## Updating
+
+```bash
+cd <checkout>
+git pull
+make install     # re-sync dependencies (uv.lock may have changed)
+make install-app # optional: rebuild the desktop app if you use it
+```
+
+`xflux` (the CLI symlink) and `xflux.app` (the desktop bundle) both exec back
+into the checkout at run time — neither vendors code — so a `git pull` +
+`make install` is sufficient for the CLI. Rerun `make app` only if you use the
+desktop app, since its `dist/xflux.app` build artifact isn't regenerated
+automatically.
+
+---
+
+## Uninstalling
+
+```bash
+make uninstall-cli                              # remove ~/.local/bin/xflux
+rm -rf /Applications/xflux.app                   # remove the desktop app (or your APP_INSTALL_DIR override)
+make clean                                       # remove .venv/, dist/, caches
+```
+
+Optional (removes user content and state — back up first if in doubt):
+
+```bash
+rm -rf "$HOME/Library/Application Support/xflux"  # presets, themes, style templates
+rm -rf ~/.xgen                                     # render.lock + any legacy un-migrated content
+```
+
+Leave `$XGEN_OUTPUT_DIR` and `$XGEN_HF_HOME` alone unless you also want to
+delete generated output and downloaded model weights (potentially 100+ GB) —
+these are out of scope for a normal uninstall and are documented separately in
+`docs/configuration.md` and `docs/models.md`.
+
+---
+
+## Gatekeeper & code signing
+
+`make app`/`make install-app` **ad-hoc signs** the installed bundle
+(`codesign --force --deep --sign -`) — this requires only Xcode Command Line
+Tools, no Apple Developer account. Ad-hoc signing gives the app a stable local
+code identity so macOS permission grants (camera, file access, etc.) persist
+across rebuilds, but it is not the same as a Developer ID signature.
+
+- Apps built and installed locally via `make app` are **not quarantined**
+  (quarantine is applied by browsers/Mail/AirDrop on files that arrive from
+  outside the machine), so they open normally without
+  the "unidentified developer" Gatekeeper prompt.
+- If `codesign` is missing (no Xcode CLT), `install-app` prints a warning and
+  installs the bundle unsigned — it will likely still launch locally, but any
+  future distribution of that exact `.app` to another Mac would trigger
+  Gatekeeper's "unidentified developer" warning; use right-click → Open once
+  to bypass it.
+- A paid Apple Developer ID certificate + notarization is only needed if you
+  want to **distribute** `xflux.app` to other Macs (e.g. via download link).
+  That flow is out of scope for this local-build guide.
+
+See also `docs/desktop.md` for the full desktop-app architecture and its own
+troubleshooting section.

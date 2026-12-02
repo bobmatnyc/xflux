@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>__BUNDLE_NAME__</string>
+    <key>CFBundleDisplayName</key>
+    <string>__BUNDLE_NAME__</string>
+    <key>CFBundleIdentifier</key>
+    <string>__BUNDLE_ID__</string>
+    <key>CFBundleVersion</key>
+    <string>__VERSION__</string>
+    <key>CFBundleShortVersionString</key>
+    <string>__VERSION__</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleExecutable</key>
+    <string>__EXECUTABLE__</string>
+    <key>CFBundleIconFile</key>
+    <string>__ICON_FILE__</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>LSUIElement</key>
+    <false/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+
+    <!-- Privacy (TCC) usage descriptions. macOS shows the matching string in
+         the permission prompt; WITHOUT a key here there is no prompt at all —
+         the access is simply refused, which is indistinguishable from a
+         filesystem permission error at the Python layer (issue #114). Each key
+         below corresponds to a directory class xflux genuinely reads or writes.
+         Adding a key does not grant anything; it only makes the prompt
+         possible. -->
+
+    <!-- The default output root lives on an external volume
+         (AppConfig.output_dir), and source photos are routinely opened from
+         one. Without this key an external-disk write is denied silently. -->
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>xflux saves generated images and videos to the output folder you choose, which may be on an external disk.</string>
+
+    <!-- The output root may be pointed at a NAS or other network share, via the
+         Settings page or XGEN_OUTPUT_DIR. -->
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>xflux saves generated images and videos to the output folder you choose, which may be on a network share.</string>
+
+    <!-- Desktop/Documents/Downloads are TCC-protected independently of the home
+         directory. All three are reachable both as an output root (Settings
+         page / XGEN_OUTPUT_DIR) and as a source-photo location for Improve. -->
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>xflux reads photos you open and saves results to the output folder you choose, which may be on your Desktop.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>xflux reads photos you open and saves results to the output folder you choose, which may be in your Documents folder.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>xflux reads photos you open and saves results to the output folder you choose, which may be in your Downloads folder.</string>
+
+    <!-- "Save to Photos" drives Photos.app through osascript (see
+         xgen.desktop.launcher._photos_import_script), which is an Apple Event
+         and needs the Automation permission. -->
+    <key>NSAppleEventsUsageDescription</key>
+    <string>xflux uses Photos to add images you choose to save to your photo library.</string>
+</dict>
+</plist>

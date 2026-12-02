@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Settings</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<!-- body reuses the "improve-page" theme (header layout, [hidden] override,
+     focus rings) — see style.css's "Info pages (Credits / Help)" section,
+     extended below by the "Settings page" section for the toggle rows,
+     status grid, and action buttons that are new here. -->
+<body class="improve-page info-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Settings</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Settings</span>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="settings-app" class="info-main">
+    <section id="settings-content" class="info-section">
+      <h1>Settings</h1>
+
+      <div class="info-block settings-block">
+        <h2>Appearance</h2>
+        <div class="settings-field-row">
+          <label id="theme-select-label">Theme</label>
+          <div class="theme-segmented" role="group" aria-labelledby="theme-select-label">
+            <button type="button" data-theme-set="light">Light</button>
+            <button type="button" data-theme-set="dark">Dark</button>
+            <button type="button" data-theme-set="system">System</button>
+          </div>
+        </div>
+        <p class="settings-help">
+          <strong>System</strong> follows your operating system's light/dark
+          appearance and updates automatically. Your choice is saved in this
+          browser.
+        </p>
+      </div>
+
+      <div class="info-block settings-block">
+        <h2>Model warm-up</h2>
+
+        <label class="settings-toggle-row" for="keep-warm-toggle">
+          <input type="checkbox" id="keep-warm-toggle">
+          <span>Keep models warm</span>
+        </label>
+        <p class="settings-help">
+          Keeps the develop AI models resident between jobs so the first
+          render after idle time isn't slowed by a cold model load.
+        </p>
+
+        <div class="settings-field-row">
+          <label for="idle-ttl-input">Auto-free after</label>
+          <input type="number" id="idle-ttl-input" min="0.5" max="60" step="0.5" inputmode="decimal">
+          <span>minutes idle</span>
+        </div>
+
+        <label class="settings-toggle-row" for="debug-logs-toggle">
+          <input type="checkbox" id="debug-logs-toggle">
+          <span>Save detailed debug logs</span>
+        </label>
+        <p class="settings-help">
+          Logs are written to <code>~/Library/Logs/xflux/</code>.
+        </p>
+      </div>
+
+      <div class="info-block settings-block">
+        <h2>Develop quality</h2>
+
+        <div class="settings-field-row">
+          <label for="default-quality-select">Default quality</label>
+          <select id="default-quality-select">
+            <option value="fast">Fast</option>
+            <option value="balanced">Balanced</option>
+            <option value="best">Best</option>
+          </select>
+        </div>
+        <p class="settings-help">
+          Used for new develop runs unless overridden in Improve. Fast trades
+          quality for speed by using fewer diffusion steps (and, for AI
+          enhance, a lower working resolution); Best is the slowest and
+          highest quality.
+        </p>
+
+        <div class="settings-field-row">
+          <label for="ai-enhance-max-long-edge-select">AI-enhance max resolution</label>
+          <select id="ai-enhance-max-long-edge-select">
+            <option value="2048">2048px</option>
+            <option value="4096">4096px (default)</option>
+            <option value="8192">8192px</option>
+            <option value="0">Uncapped</option>
+          </select>
+        </div>
+        <p class="settings-help">
+          Caps the long edge of the faithful "Enhance detail" (SeedVR2)
+          output. Higher values keep more detail but are slower and use more
+          memory; Uncapped may be very slow or memory-heavy on large photos.
+        </p>
+      </div>
+
+      <div class="info-block settings-block">
+        <h2>Image system prompt</h2>
+        <p class="settings-help">
+          Applied to every image you Generate. The <strong>positive</strong>
+          directive is appended to your prompt for all models; the
+          <strong>negative</strong> list is merged into the negative prompt only
+          for models that use guidance (it is silently skipped for guidance-free
+          models like ZImage-turbo/Schnell and for models without a negative
+          prompt). You can override or disable either one per-generation in the
+          Generate page's Advanced section.
+        </p>
+
+        <label class="settings-toggle-row" for="image-system-prompt-enabled-toggle">
+          <input type="checkbox" id="image-system-prompt-enabled-toggle">
+          <span>Apply the image system prompt</span>
+        </label>
+
+        <label for="image-system-prompt-input"
+               style="display:flex;flex-direction:column;gap:0.3rem;margin-top:0.6rem;">
+          Positive (appended to every prompt)
+          <textarea id="image-system-prompt-input" rows="2"
+                    autocapitalize="off" spellcheck="false"
+                    style="width:100%;resize:vertical;"></textarea>
+        </label>
+
+        <label for="image-negative-prompt-input"
+               style="display:flex;flex-direction:column;gap:0.3rem;margin-top:0.6rem;">
+          Negative (guidance models only)
+          <textarea id="image-negative-prompt-input" rows="2"
+                    autocapitalize="off" spellcheck="false"
+                    style="width:100%;resize:vertical;"></textarea>
+        </label>
+      </div>
+
+      <div class="info-block settings-block">
+        <h2>Output location</h2>
+        <p class="settings-help">
+          Where generated images and videos are saved. The current location is
+          shown below; changing it creates the folder if it doesn't exist yet.
+        </p>
+
+        <div class="settings-field-row">
+          <label>Current</label>
+          <code id="output-root-current">&mdash;</code>
+        </div>
+
+        <!-- Browser branch: type a path + Set. Server creates + validates it. -->
+        <div class="settings-field-row" id="output-root-browser-row" hidden>
+          <label for="output-root-input">Set folder</label>
+          <input type="text" id="output-root-input" placeholder="/path/to/output"
+                 autocapitalize="off" autocomplete="off" spellcheck="false">
+          <button type="button" id="output-root-set-btn">Set</button>
+        </div>
+
+        <!-- Desktop branch: native folder chooser (shown only inside the app). -->
+        <div class="settings-field-row" id="output-root-desktop-row" hidden>
+          <label>Set folder</label>
+          <button type="button" id="output-root-choose-btn">Choose folder…</button>
+        </div>
+      </div>
+
+      <!-- Private vault: its own prominent, clearly-labeled section (previously
+           a subtle link tucked inside "Output location", which made it easy to
+           miss). Locked state: an explicit "Unlock…" button reveals the
+           passphrase field. Unlocked: a discreet "🔒 Private" indicator + Lock
+           button. -->
+      <div class="info-block settings-block" id="vault-section">
+        <h2>🔒 Private Vault</h2>
+        <p class="settings-help">
+          Password-gated, encrypted local home for private/adult content —
+          generations and history stay in an encrypted volume.
+        </p>
+
+        <div class="settings-actions" id="vault-reveal-row">
+          <button type="button" id="vault-reveal-link">Unlock…</button>
+        </div>
+
+        <!-- Locked state: passphrase entry (hidden until "Unlock…" is clicked). -->
+        <div class="settings-field-row" id="vault-unlock-row" hidden>
+          <label for="vault-password-input">Passphrase</label>
+          <input type="password" id="vault-password-input" autocapitalize="off"
+                 autocomplete="off" spellcheck="false"
+                 placeholder="Vault passphrase">
+          <button type="button" id="vault-unlock-btn">Unlock</button>
+        </div>
+
+        <!-- Unlocked state: discreet indicator + lock control. -->
+        <div class="settings-field-row" id="vault-locked-row" hidden>
+          <span id="vault-status-indicator" class="vault-indicator">🔒 Private</span>
+          <button type="button" id="vault-lock-btn">Lock</button>
+        </div>
+      </div>
+
+      <div class="info-block settings-block">
+        <h2>Status</h2>
+        <dl id="settings-status" class="settings-status-grid" aria-label="Warm-model status">
+          <dt>Warm</dt>
+          <dd id="status-warm-active">&mdash;</dd>
+          <dt>Resident models</dt>
+          <dd id="status-resident-models">&mdash;</dd>
+          <dt>Active memory</dt>
+          <dd id="status-active-memory">&mdash;</dd>
+        </dl>
+
+        <div class="settings-actions">
+          <button type="button" id="warm-now-btn">Warm now</button>
+          <button type="button" id="free-now-btn" class="btn-danger">Free memory now</button>
+        </div>
+        <p id="settings-action-status" class="settings-help" role="status" hidden></p>
+      </div>
+
+      <p id="settings-error" class="settings-error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <!-- This page has no dropzone of its own — see drop-guard.js. -->
+  <script src="/drop-guard.js"></script>
+  <!-- Native folder-picker bridge (desktop app only); settings.js feature-detects it. -->
+  <script src="/native-save.js"></script>
+  <script src="/error-copy.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/settings.js"></script>
+</body>
+</html>

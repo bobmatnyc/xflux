@@ -1,0 +1,8 @@
+name: example-noir
+description: >
+  Classic film noir aesthetic: high-contrast monochrome, dramatic shadows,
+  chiaroscuro lighting. Asset-light — no LoRA or Redux refs required.
+
+style_prompt_fragment: >-
+  film noir, black and white, high contrast, deep shadows, chiaroscuro
+  lighting, 1940s cinematic, dramatic atmosphere, moody

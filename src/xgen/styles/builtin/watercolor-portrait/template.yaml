@@ -1,0 +1,20 @@
+name: watercolor-portrait
+description: >
+  Convert a color portrait into a soft, luminous watercolor painting,
+  preserving likeness, pose, and framing.
+model: dev-kontext
+guidance: 2.8
+steps: 28
+target_long_edge: 1024
+instruction: >
+  Redraw this photograph as a soft, luminous watercolor painting: visible
+  paper texture, gentle color bleeds and granulation at edges, loose
+  expressive brushwork in the hair and clothing, softly blended tonal
+  gradients, delicate pigment pooling in shadow areas. Preserve the
+  subject's exact facial features, expression, pose, hairstyle, and the
+  original composition and framing precisely. Keep the eyes and facial
+  features rendered with slightly crisper, more controlled brushwork than
+  the rest of the painting so identity reads clearly. Light, airy color
+  palette with natural skin tones, white paper showing through in the
+  highlights, traditional fine-art watercolor portrait style.
+tags: ["watercolor", "painting", "portrait", "illustration"]

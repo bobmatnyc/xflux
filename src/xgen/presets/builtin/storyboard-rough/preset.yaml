@@ -1,0 +1,14 @@
+name: storyboard-rough
+description: >
+  Fast rough storyboard panel: widescreen 16:9, sketch-friendly quality.
+  Turbo model for rapid scene exploration before committing to quality renders.
+
+persona: storyboarder
+model: zimage-turbo
+steps: 4
+width: 1280
+height: 720
+
+style_prompt_fragment: >-
+  storyboard panel, rough composition sketch, widescreen cinematic frame,
+  shot framing guide, narrative beat, quick compositional study

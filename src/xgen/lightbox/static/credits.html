@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Credits</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<!-- body reuses the "improve-page" theme (header layout, [hidden] override,
+     focus rings) — see style.css's "Info pages (Credits / Help)" section for
+     what's new here: .info-main / .info-section / .info-list. -->
+<body class="improve-page info-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Credits</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Credits</span>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="info-app" class="info-main">
+    <section id="credits-content" class="info-section">
+      <h1>xFlux (xgen)</h1>
+      <p class="info-version">Version <strong>{{VERSION}}</strong></p>
+
+      <div class="info-block">
+        <h2>Author</h2>
+        <p>Bob Matsuoka</p>
+      </div>
+
+      <div class="info-block">
+        <h2>License</h2>
+        <p>MIT License &mdash; see the <code>LICENSE</code> file in the project repository.</p>
+      </div>
+
+      <div class="info-block">
+        <h2>Built with</h2>
+        <ul class="info-list">
+          <li><strong>MFLUX / MLX</strong> &mdash; local text-to-image and image-editing generation on Apple Silicon</li>
+          <li><strong>FastAPI</strong> &mdash; the REST API and Lightbox web service</li>
+          <li><strong>pywebview</strong> &mdash; the native desktop app window</li>
+          <li><strong>Typer</strong> &mdash; the command-line interface</li>
+          <li><strong>Rich</strong> &mdash; terminal output formatting</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- This page has no dropzone of its own — see drop-guard.js. -->
+  <script src="/drop-guard.js"></script>
+</body>
+</html>

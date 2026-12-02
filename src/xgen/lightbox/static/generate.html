@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Generate</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* Generate-specific layout. Scoped to .generate-page so it never leaks into
+       the gallery/improve/style pages that share style.css. The [hidden] guard
+       below defeats the well-known trap where an author `display` rule beats the
+       UA `[hidden]{display:none}` rule (cascade-origin, not specificity). */
+    body.generate-page [hidden] { display: none !important; }
+
+    .generate-main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+    .gen-card {
+      background: var(--surface, rgba(127,127,127,0.06));
+      border: 1px solid var(--border, rgba(127,127,127,0.22));
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+    }
+    .gen-card > h2 { font-size: 0.95rem; margin: 0 0 0.7rem; }
+    .gen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem 1rem;
+    }
+    .gen-grid label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
+    .provider-toggle { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+    .provider-toggle label {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.35rem 0.7rem; border-radius: 999px;
+      border: 1px solid var(--border, rgba(127,127,127,0.3)); cursor: pointer;
+    }
+    #gen-prompt { width: 100%; min-height: 90px; resize: vertical; }
+    .gen-source-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+    /* Source-image thumbnails. One for single-image img2img/edit; up to a
+       model's max_images for a multi-image cloud edit model (#108). Each thumb
+       carries its own remove (×) button. */
+    .gen-source-thumbs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+    .gen-source-thumb { position: relative; }
+    .gen-source-thumb img {
+      max-width: 120px; max-height: 120px; border-radius: 8px; display: block;
+      border: 1px solid var(--border, rgba(127,127,127,0.3));
+    }
+    .gen-source-thumb .gen-thumb-remove {
+      position: absolute; top: -8px; right: -8px;
+      width: 22px; height: 22px; min-width: 0; padding: 0; line-height: 1;
+      border-radius: 999px; font-size: 0.85rem; text-align: center;
+      appearance: none; -webkit-appearance: none;
+      border: 1px solid var(--border, rgba(127,127,127,0.4));
+      background: var(--card-background-color, #fff); color: inherit; cursor: pointer;
+    }
+    .gen-cta { display: flex; justify-content: center; }
+    /* Progress-fill button: #gen-submit is the shared submit control for every
+       provider (local + cloud) — the form reshapes around it, but there is only
+       ever one button, so one fill treatment covers all providers. overflow:
+       hidden clips the fill bar to the button's own rounded corners. */
+    #gen-submit { min-width: 240px; position: relative; overflow: hidden; }
+    /* A translucent white wipe across the FULL button (not a thin accent-colored
+       strip) — a same-hue accent bar on top of Pico's own accent-colored button
+       background reads as near-invisible (verified: a teal fill on the button's
+       own blue was indistinguishable at the pixel level). White-on-any-hue holds
+       contrast regardless of provider button color or light/dark theme. */
+    .gen-progress-fill {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.32);
+      transform: scaleX(0);
+      transform-origin: left center;
+      pointer-events: none;
+    }
+    /* Indeterminate sweep — the DEFAULT while a job is busy but has not yet
+       reported a real progress fraction (and the permanent state for cloud
+       providers, whose single opaque HTTP call has no observable steps): the
+       bar grows from the left edge, then collapses into the right edge, on a
+       continuous loop — it communicates "still working," not a percentage. */
+    #gen-submit[aria-busy="true"] .gen-progress-fill {
+      animation: gen-progress-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    @keyframes gen-progress-sweep {
+      0%     { transform: scaleX(0); transform-origin: left center; }
+      50%    { transform: scaleX(1); transform-origin: left center; }
+      50.01% { transform-origin: right center; }
+      100%   { transform: scaleX(0); transform-origin: right center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #gen-submit[aria-busy="true"]:not(.gen-progress-determinate) .gen-progress-fill {
+        animation: none;
+        transform: scaleX(1);
+        transform-origin: left center;
+        opacity: 0.6;
+      }
+    }
+    /* Determinate fill — LOCAL (mflux) jobs report a real per-diffusion-step
+       fraction (0→1). generate.js adds .gen-progress-determinate and sets an
+       inline transform: scaleX(fraction); the !important stops the
+       indeterminate keyframes above from overriding it, and the inline
+       transform (which beats any stylesheet transform, including the
+       reduced-motion rule) drives the actual width. */
+    #gen-submit.gen-progress-determinate .gen-progress-fill {
+      animation: none !important;
+      transform-origin: left center;
+      transition: transform 0.25s linear;
+    }
+    .gen-result-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+    #gen-result-img {
+      max-width: 100%; max-height: 60vh; border-radius: 10px;
+      border: 1px solid var(--border, rgba(127,127,127,0.25));
+    }
+    .gen-note { color: var(--text-muted); font-size: 0.78rem; }
+    .gen-warn {
+      color: var(--danger-text, #b4482f); font-size: 0.78rem;
+      border-left: 3px solid currentColor; padding-left: 0.6rem;
+    }
+    /* Provider-moderated model badge (next to the model <select>): an
+       unobtrusive, informational chip — never blocks selection, mirrors the
+       gallery's .meta-chip pill treatment in miniature. */
+    .gen-model-badge {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      flex-shrink: 0; white-space: nowrap; cursor: help;
+      padding: 0.15rem 0.55rem; border-radius: 999px;
+      background: var(--meta-chip-bg, var(--bg3, rgba(127,127,127,0.12)));
+      border: 1px solid var(--meta-chip-border, var(--border, rgba(127,127,127,0.3)));
+      color: var(--text-muted); font-size: 0.72rem;
+    }
+  </style>
+</head>
+<body class="generate-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Generate</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Generate</span>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main class="generate-main">
+    <form id="generate-form" class="gen-card">
+      <div class="provider-toggle" role="radiogroup" aria-label="Image provider">
+        <label>
+          <input type="radio" name="gen-provider" value="local" id="gen-provider-local" checked>
+          Local MLX
+        </label>
+        <label>
+          <input type="radio" name="gen-provider" value="together" id="gen-provider-together">
+          Together (cloud)
+        </label>
+        <label>
+          <input type="radio" name="gen-provider" value="atlascloud" id="gen-provider-atlascloud">
+          AtlasCloud (cloud)
+        </label>
+        <label>
+          <input type="radio" name="gen-provider" value="fireworks" id="gen-provider-fireworks">
+          Fireworks (cloud)
+        </label>
+      </div>
+
+      <p id="gen-together-warn" class="gen-warn" hidden>
+        Together (cloud): your prompt and the generated image are sent to
+        Together.ai over the network &mdash; this is not local. A
+        safety/NSFW checker applies and cannot be fully disabled on every
+        model. Together's published policies disagree on whether prompts and
+        images are retained by default &mdash; enable Zero Data Retention in
+        your Together account settings (Privacy &amp; Security) if that
+        matters to you. Your data is not used to train Together's models
+        unless you opt in.
+      </p>
+
+      <p id="gen-atlascloud-warn" class="gen-warn" hidden>
+        AtlasCloud (cloud): your prompt and the generated image are sent to
+        AtlasCloud over the network &mdash; this is not local. A safety/NSFW
+        checker applies unless you turn provider-side moderation off below.
+        AtlasCloud retains generated content for up to 7 days on non-enterprise
+        plans (it is not Zero Data Retention by default) &mdash; request an
+        Enterprise / ZDR agreement if that matters to you.
+      </p>
+
+      <p id="gen-fireworks-warn" class="gen-warn" hidden>
+        Fireworks cloud image generation is unverified and may be unavailable
+        (image inference returned an authorization error during testing &mdash;
+        an account-level entitlement/deprecation block, not billing). If a run
+        fails, use Local MLX or Together. This sends your prompt to Fireworks.ai
+        (network) &mdash; it is not local.
+      </p>
+
+      <label for="gen-model" style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.85rem;margin-bottom:0.6rem;">
+        Model
+        <span style="display:flex;align-items:center;gap:0.5rem;">
+          <select id="gen-model" aria-label="Model" style="flex:1;"></select>
+          <span
+            id="gen-model-badge"
+            class="gen-model-badge"
+            hidden
+            title="This model enforces the provider's content policy, which can't be disabled."
+          >&#128737; moderated</span>
+        </span>
+      </label>
+
+      <label for="gen-prompt" style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.85rem;">
+        Prompt
+        <textarea id="gen-prompt" placeholder="A red fox in fresh snow at golden hour&hellip;" required></textarea>
+      </label>
+
+      <!-- Advanced: per-request image-system-prompt override. Collapsed by
+           default; pre-filled from GET /v1/settings so it shows the persisted
+           default (editable for this run only). Local MLX provider only — the
+           cloud providers ignore these fields. -->
+      <details id="gen-advanced" class="gen-advanced" style="margin-top:0.6rem;">
+        <summary style="cursor:pointer;font-size:0.85rem;">Advanced &middot; system prompt</summary>
+        <label for="gen-system-prompt" style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.82rem;margin-top:0.5rem;">
+          Positive system prompt (appended to your prompt)
+          <textarea id="gen-system-prompt" rows="2" spellcheck="false"
+                    style="width:100%;resize:vertical;"></textarea>
+        </label>
+        <label for="gen-system-negative" style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.82rem;margin-top:0.5rem;">
+          Negative system prompt (guidance models only)
+          <textarea id="gen-system-negative" rows="2" spellcheck="false"
+                    style="width:100%;resize:vertical;"></textarea>
+        </label>
+        <p class="gen-note">
+          Pre-filled from your Settings default. Edit for this generation only,
+          or clear a box to disable it for this run. Local MLX only.
+        </p>
+      </details>
+
+      <!-- Dimension controls (width/height) — shown for local AND Together.
+           The img2img card nested below is independently hidden unless the
+           active model supports_img2img (local only). -->
+      <div id="gen-local-controls">
+        <!-- Aspect ratio + short-side resolution. These derive width/height
+             (the short side == the chosen resolution) and write them into the
+             Width/Height inputs below, which remain the source of truth for the
+             submitted spec. Sticky per-device via localStorage (see generate.js
+             restoreDimPrefs/saveDimPrefs). -->
+        <div class="gen-grid" style="margin-top:0.8rem;">
+          <label for="gen-aspect-ratio">Aspect ratio
+            <select id="gen-aspect-ratio">
+              <option value="1:1" selected>1:1 (square)</option>
+              <option value="16:9">16:9 (landscape)</option>
+              <option value="9:16">9:16 (portrait)</option>
+              <option value="3:2">3:2 (landscape)</option>
+              <option value="2:3">2:3 (portrait)</option>
+            </select>
+          </label>
+          <label for="gen-resolution">Resolution (short side)
+            <select id="gen-resolution">
+              <option value="720" selected>720 px</option>
+              <option value="1440">1440 px</option>
+            </select>
+          </label>
+        </div>
+        <div class="gen-grid" style="margin-top:0.8rem;">
+          <label for="gen-width">Width
+            <input type="number" id="gen-width" min="64" step="8" value="720">
+          </label>
+          <label for="gen-height">Height
+            <input type="number" id="gen-height" min="64" step="8" value="720">
+          </label>
+        </div>
+
+        <div id="gen-img2img" class="gen-card" style="margin-top:0.9rem;">
+          <h2 id="gen-img2img-title">Image to image (optional)</h2>
+          <div class="gen-source-row">
+            <button type="button" id="gen-upload-btn">&#8593; Choose source image</button>
+            <button type="button" id="gen-source-clear" hidden>Clear all</button>
+          </div>
+          <!-- Per-model source-image limit (shown for multi-image edit models). -->
+          <p id="gen-source-limit" class="hint" hidden></p>
+          <!-- Source thumbnails (1..max_images), each with its own remove button. -->
+          <div id="gen-source-thumbs" class="gen-source-thumbs"></div>
+          <!-- Strength is a LOCAL img2img control (mflux denoising strength);
+               cloud image-edit models (Kontext/edit) are instruction-driven and
+               take no strength, so this block is hidden for them. -->
+          <div id="gen-strength-block">
+            <label for="gen-strength" style="margin-top:0.6rem;">Strength (how much to change)
+              <input type="range" id="gen-strength" min="0" max="1" step="0.05" value="0.55">
+              <output id="gen-strength-out" for="gen-strength">55%</output>
+            </label>
+            <p class="hint">Higher = more change from the source. Requires a source image.</p>
+          </div>
+          <!-- Shown instead for a cloud image-edit model: the prompt is the edit
+               instruction, applied to the uploaded source. -->
+          <p id="gen-edit-hint" class="hint" hidden>
+            Upload a source image; your prompt is the edit instruction applied to it.
+          </p>
+        </div>
+      </div>
+
+      <!-- Fireworks-only control (aspect ratio; Fireworks takes an aspect enum,
+           not width/height). -->
+      <div id="gen-fireworks-controls" hidden>
+        <div class="gen-grid" style="margin-top:0.8rem;">
+          <label for="gen-aspect">Aspect ratio
+            <select id="gen-aspect">
+              <option value="1:1" selected>1:1 (square)</option>
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="3:2">3:2</option>
+              <option value="2:3">2:3</option>
+              <option value="4:3">4:3</option>
+              <option value="3:4">3:4</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Cloud-provider moderation toggle (Fireworks AND Together). -->
+      <div id="gen-moderation-controls" hidden>
+        <label style="display:inline-flex;align-items:center;gap:0.5rem;margin-top:0.8rem;font-size:0.85rem;">
+          <input type="checkbox" id="gen-moderation">
+          Enable provider-side content moderation
+        </label>
+        <p class="gen-note">
+          Off by default. Controls the provider's safety filter only &mdash; it
+          does not exempt you from the provider's Terms of Service, which the
+          provider still enforces.
+        </p>
+      </div>
+
+      <!-- Common controls -->
+      <div class="gen-grid" style="margin-top:0.9rem;">
+        <label for="gen-steps">Steps
+          <input type="number" id="gen-steps" min="1" step="1" placeholder="model default">
+        </label>
+        <label for="gen-guidance">Guidance
+          <input type="number" id="gen-guidance" min="0" step="0.1" placeholder="model default">
+        </label>
+        <label for="gen-seed">Seed
+          <input type="number" id="gen-seed" min="0" step="1" placeholder="random">
+        </label>
+      </div>
+
+      <!-- `multiple` is toggled on by generate.js only for a multi-image edit
+           model (max_images > 1); single-image models select one file at a time. -->
+      <input type="file" id="gen-source-file" hidden
+             accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp">
+
+      <div class="gen-cta" style="margin-top:1rem;">
+        <button type="submit" id="gen-submit">
+          <span id="gen-submit-label">&#10024; Generate</span>
+          <span class="gen-progress-fill" aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+
+    <p id="gen-status" class="status-msg" role="status" aria-live="polite"></p>
+    <p id="gen-error" class="error-msg" role="alert" hidden></p>
+
+    <section id="gen-result" class="gen-card gen-result-wrap" hidden>
+      <h2 style="align-self:flex-start;">Result</h2>
+      <img id="gen-result-img" alt="Generated image">
+      <a id="gen-result-gallery" class="crumb" href="/gallery">View in Gallery &rarr;</a>
+    </section>
+  </main>
+
+  <script src="/upload-bytes.js"></script>
+  <script src="/error-copy.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/generate.js"></script>
+</body>
+</html>

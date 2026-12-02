@@ -1,0 +1,19 @@
+name: storyboard-cinematic
+description: >
+  Quality cinematic storyboard: 2.35:1 anamorphic aspect ratio (1920x816),
+  dev model for production-quality establishing shots and key frames.
+
+persona: storyboarder
+model: dev
+steps: 20
+guidance: 3.5
+width: 1920
+height: 816
+
+style_prompt_fragment: >-
+  cinematic storyboard, anamorphic widescreen composition, production design quality,
+  film-ready establishing shot, depth of field, professional cinematography framing,
+  narrative context clear
+
+negative_prompt_fragment: >-
+  portrait format, square crop, low resolution, amateur framing

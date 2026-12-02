@@ -1,0 +1,520 @@
+#!/usr/bin/env bash
+# xflux — stable on-PATH launcher for xgen.
+#
+# Why: `uv run --project <project> xgen` is too verbose for daily use
+#      and requires knowing the project root.  xflux is a thin wrapper that
+#      resolves the project root, bootstraps the uv venv if needed, and delegates
+#      to xgen — or handles its own subcommands (setup, doctor, setup-wan, help).
+#
+# Usage:
+#   xflux image "..."          → forwards to xgen image
+#   xflux video "..." --backend wan  → forwards to xgen video
+#   xflux setup               → uv sync (create / update main venv)
+#   xflux doctor [--json]     → environment health report
+#   xflux setup-wan           → bootstrap the Wan/mlx-video venv (no model dl)
+#   xflux help | --xflux-help → show this launcher help
+#
+# Install onto PATH:  make install-cli  (symlinks to ~/.local/bin/xflux)
+
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# 1. Resolve project root
+# ---------------------------------------------------------------------------
+# Priority: XGEN_HOME env var > derive from this script's real path.
+# Using `realpath` (or the POSIX fallback) to follow symlinks so the launcher
+# works correctly when it is symlinked onto PATH via ~/.local/bin/xflux.
+
+_resolve_realpath() {
+    # Portable symlink resolution without GNU coreutils dependency.
+    local target="$1"
+    if command -v realpath >/dev/null 2>&1; then
+        realpath "$target"
+    elif command -v greadlink >/dev/null 2>&1; then
+        greadlink -f "$target"
+    else
+        # Pure-bash fallback: follow symlinks one level at a time (up to 20).
+        local iterations=0
+        while [ -L "$target" ] && [ "$iterations" -lt 20 ]; do
+            local link
+            link="$(readlink "$target")"
+            case "$link" in
+                /*) target="$link" ;;
+                *)  target="$(dirname "$target")/$link" ;;
+            esac
+            iterations=$(( iterations + 1 ))
+        done
+        echo "$target"
+    fi
+}
+
+if [ -n "${XGEN_HOME:-}" ]; then
+    ROOT="$XGEN_HOME"
+else
+    # Resolve this script's real path, then go up two dirs: bin/xflux → repo root.
+    _SCRIPT_REAL="$(_resolve_realpath "${BASH_SOURCE[0]}")"
+    _BIN_DIR="$(dirname "$_SCRIPT_REAL")"
+    _DERIVED_ROOT="$(dirname "$_BIN_DIR")"
+
+    if [ -f "$_DERIVED_ROOT/pyproject.toml" ]; then
+        ROOT="$_DERIVED_ROOT"
+    else
+        printf 'xflux: cannot find the xflux project root from %s.\n' "$_SCRIPT_REAL" >&2
+        printf 'Set XGEN_HOME to the directory of your xflux checkout (the one with pyproject.toml).\n' >&2
+        exit 1
+    fi
+fi
+
+# Export XGEN_HOME so the Python process can locate the project root (and its
+# .env) when launched via `uv run --project` (which does NOT change the working
+# directory).  If XGEN_HOME was already set by the user, ROOT == XGEN_HOME and
+# re-exporting is a safe no-op.
+export XGEN_HOME="$ROOT"
+
+# ---------------------------------------------------------------------------
+# 2. Require uv
+# ---------------------------------------------------------------------------
+if ! command -v uv >/dev/null 2>&1; then
+    printf 'xflux: uv is not installed or not on PATH.\n' >&2
+    printf 'Install uv:  curl -LsSf https://astral.sh/uv/install.sh | sh\n' >&2
+    printf 'Docs:        https://docs.astral.sh/uv/\n' >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Default HF_HOME (model cache) — do not override a user-set value
+#    XGEN_HF_HOME wins when set; otherwise the Hugging Face default location.
+# ---------------------------------------------------------------------------
+if [ -z "${HF_HOME:-}" ]; then
+    export HF_HOME="${XGEN_HF_HOME:-$HOME/.cache/huggingface}"
+fi
+
+# ---------------------------------------------------------------------------
+# 4. Helper: read a config value from AppConfig via a tiny uv-run snippet.
+#    Returns the empty string if the venv is not yet synced.
+# ---------------------------------------------------------------------------
+_config_value() {
+    local attr="$1"
+    if [ -f "$ROOT/.venv/bin/python" ]; then
+        (
+            cd "$ROOT"
+            uv run --quiet python -c \
+                "from xgen.config import AppConfig; c=AppConfig(); print(c.${attr})" \
+                2>/dev/null
+        ) || true
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# 5. Launcher subcommands
+# ---------------------------------------------------------------------------
+
+_cmd_setup() {
+    printf 'xflux setup: syncing uv venv in %s\n' "$ROOT"
+    (cd "$ROOT" && uv sync)
+    printf 'xflux setup: done.  Run "xflux doctor" to verify.\n'
+}
+
+# ---------------------------------------------------------------------------
+# Persona install-check helpers
+# ---------------------------------------------------------------------------
+
+# Returns "installed" or "missing" for a persona agent file.
+# Checks both ~/.claude/agents/ (global) and <cwd>/.claude/agents/ (local).
+_persona_agent_status() {
+    local name="$1"
+    if [ -f "$HOME/.claude/agents/${name}.md" ] || \
+       [ -f "${PWD}/.claude/agents/${name}.md" ]; then
+        printf 'installed'
+    else
+        printf 'missing'
+    fi
+}
+
+# Returns "true" or "false" for agent install status (JSON).
+_persona_agent_installed_bool() {
+    local name="$1"
+    if [ -f "$HOME/.claude/agents/${name}.md" ] || \
+       [ -f "${PWD}/.claude/agents/${name}.md" ]; then
+        printf 'true'
+    else
+        printf 'false'
+    fi
+}
+
+# Returns "installed" or "missing" for a persona skill tree.
+_persona_skills_status() {
+    local name="$1"
+    if [ -d "$HOME/.claude/skills/${name}" ] || \
+       [ -d "${PWD}/.claude/skills/${name}" ]; then
+        printf 'installed'
+    else
+        printf 'missing'
+    fi
+}
+
+# Returns "true" or "false" for skill tree install status (JSON).
+_persona_skills_installed_bool() {
+    local name="$1"
+    if [ -d "$HOME/.claude/skills/${name}" ] || \
+       [ -d "${PWD}/.claude/skills/${name}" ]; then
+        printf 'true'
+    else
+        printf 'false'
+    fi
+}
+
+# Returns number of skill sub-directories installed for a persona.
+_persona_skills_count() {
+    local name="$1"
+    local dir=""
+    if [ -d "$HOME/.claude/skills/${name}" ]; then
+        dir="$HOME/.claude/skills/${name}"
+    elif [ -d "${PWD}/.claude/skills/${name}" ]; then
+        dir="${PWD}/.claude/skills/${name}"
+    fi
+    if [ -n "$dir" ]; then
+        # Count immediate sub-directories (each is one skill)
+        local count
+        count=$(find "$dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+        printf '%s' "$count"
+    else
+        printf '0'
+    fi
+}
+
+# Count bundled SKILL.md files in the package source tree.
+_bundled_skills_count() {
+    local pkg_skills="$ROOT/src/xgen/personas/skills"
+    if [ -d "$pkg_skills" ]; then
+        find "$pkg_skills" -name "SKILL.md" 2>/dev/null | wc -l | tr -d ' '
+    else
+        printf '0'
+    fi
+}
+
+_cmd_doctor_text() {
+    local uv_ver venv_ok python_ver hf_exists wan_venv wan_model ffmpeg_ok disk_free
+    local wan_python
+
+    uv_ver="$(uv --version 2>&1 || echo 'not found')"
+
+    if [ -f "$ROOT/.venv/bin/python" ]; then
+        venv_ok="yes"
+        python_ver="$("$ROOT/.venv/bin/python" --version 2>&1 | awk '{print $2}')"
+    else
+        venv_ok="no"
+        python_ver="venv not synced — run: xflux setup"
+    fi
+
+    if [ -d "${HF_HOME:-}" ]; then
+        hf_exists="yes"
+    else
+        hf_exists="no (not found: ${HF_HOME:-unset})"
+    fi
+
+    if command -v ffmpeg >/dev/null 2>&1; then
+        ffmpeg_ok="yes ($(ffmpeg -version 2>&1 | head -1 | awk '{print $3}'))"
+    else
+        ffmpeg_ok="no — install: brew install ffmpeg"
+    fi
+
+    # Read Wan paths from AppConfig if venv is available; else show defaults.
+    wan_python="$(_config_value wan_python_venv)"
+    if [ -z "$wan_python" ]; then
+        wan_python="$ROOT/.venv-wan/bin/python  (default — venv not synced)"
+    fi
+
+    if [ -x "$wan_python" ]; then
+        wan_venv="yes ($wan_python)"
+    else
+        wan_venv="no — expected: $wan_python  (run: xflux setup-wan)"
+    fi
+
+    local wan_model_dir
+    wan_model_dir="$(_config_value wan_model_dir)"
+    if [ -z "$wan_model_dir" ]; then
+        wan_model_dir="$HF_HOME/wan-t2v-1.3b  (default)"
+    fi
+
+    if [ -d "$wan_model_dir" ]; then
+        wan_model="yes ($wan_model_dir)"
+    else
+        wan_model="no — expected: $wan_model_dir  (see docs/video.md for download steps)"
+    fi
+
+    # Free disk on models volume (derive mount point from HF_HOME).
+    local models_vol="${HF_HOME:-$HOME}"
+    # Walk up to find an existing ancestor to query df against.
+    local df_target="$models_vol"
+    while [ ! -e "$df_target" ] && [ "$df_target" != "/" ]; do
+        df_target="$(dirname "$df_target")"
+    done
+    if df -H "$df_target" >/dev/null 2>&1; then
+        disk_free="$(df -H "$df_target" 2>/dev/null | awk 'NR==2{print $4}') available on $(df -H "$df_target" 2>/dev/null | awk 'NR==2{print $1}')"
+    else
+        disk_free="unavailable"
+    fi
+
+    local pg_agent pi_agent ps_agent pg_skills pi_skills ps_skills
+    local bundled_skills
+    pg_agent="$(_persona_agent_status "xflux-photographer")"
+    pi_agent="$(_persona_agent_status "xflux-illustrator")"
+    ps_agent="$(_persona_agent_status "xflux-storyboarder")"
+    pg_skills="$(_persona_skills_status "xflux-photographer")"
+    pi_skills="$(_persona_skills_status "xflux-illustrator")"
+    ps_skills="$(_persona_skills_status "xflux-storyboarder")"
+    bundled_skills="$(_bundled_skills_count)"
+
+    printf 'xflux doctor\n'
+    printf '  Project root    : %s\n' "$ROOT"
+    printf '  uv              : %s\n' "$uv_ver"
+    printf '  main venv       : %s\n' "$venv_ok"
+    printf '  Python version  : %s\n' "$python_ver"
+    printf '  HF_HOME         : %s  (exists: %s)\n' "${HF_HOME:-unset}" "$hf_exists"
+    printf '  ffmpeg          : %s\n' "$ffmpeg_ok"
+    printf '  Wan venv        : %s\n' "$wan_venv"
+    printf '  Wan T2V models  : %s\n' "$wan_model"
+    printf '  Disk free       : %s\n' "$disk_free"
+    printf '  Personas (%s skills bundled):\n' "$bundled_skills"
+    printf '    xflux-photographer  agent: %-12s  skills: %s\n' "$pg_agent" "$pg_skills"
+    printf '    xflux-illustrator   agent: %-12s  skills: %s\n' "$pi_agent" "$pi_skills"
+    printf '    xflux-storyboarder  agent: %-12s  skills: %s\n' "$ps_agent" "$ps_skills"
+    if [ "$pg_agent" = "missing" ] || [ "$pi_agent" = "missing" ] || [ "$ps_agent" = "missing" ]; then
+        printf '    Install: xflux personas install --global\n'
+    fi
+}
+
+_cmd_doctor_json() {
+    local uv_ver venv_ok python_ver hf_exists wan_venv_ok wan_model_ok
+    local ffmpeg_ok disk_free wan_python wan_model_dir
+
+    uv_ver="$(uv --version 2>&1 | awk '{print $2}' || echo '')"
+
+    if [ -f "$ROOT/.venv/bin/python" ]; then
+        venv_ok="true"
+        python_ver="$("$ROOT/.venv/bin/python" --version 2>&1 | awk '{print $2}')"
+    else
+        venv_ok="false"
+        python_ver=""
+    fi
+
+    if [ -d "${HF_HOME:-}" ]; then
+        hf_exists="true"
+    else
+        hf_exists="false"
+    fi
+
+    if command -v ffmpeg >/dev/null 2>&1; then
+        ffmpeg_ok="true"
+    else
+        ffmpeg_ok="false"
+    fi
+
+    wan_python="$(_config_value wan_python_venv)"
+    if [ -z "$wan_python" ]; then
+        wan_python="$ROOT/.venv-wan/bin/python"
+    fi
+
+    if [ -x "$wan_python" ]; then
+        wan_venv_ok="true"
+    else
+        wan_venv_ok="false"
+    fi
+
+    wan_model_dir="$(_config_value wan_model_dir)"
+    if [ -z "$wan_model_dir" ]; then
+        wan_model_dir="$HF_HOME/wan-t2v-1.3b"
+    fi
+
+    if [ -d "$wan_model_dir" ]; then
+        wan_model_ok="true"
+    else
+        wan_model_ok="false"
+    fi
+
+    local df_target="${HF_HOME:-$HOME}"
+    while [ ! -e "$df_target" ] && [ "$df_target" != "/" ]; do
+        df_target="$(dirname "$df_target")"
+    done
+    if df "$df_target" >/dev/null 2>&1; then
+        disk_free="$(df -k "$df_target" 2>/dev/null | awk 'NR==2{printf "%.1f GB", $4/1024/1024}')"
+    else
+        disk_free=""
+    fi
+
+    local pg_agent_b pi_agent_b ps_agent_b
+    local pg_skills_b pi_skills_b ps_skills_b
+    local pg_count pi_count ps_count bundled_skills
+    pg_agent_b="$(_persona_agent_installed_bool "xflux-photographer")"
+    pi_agent_b="$(_persona_agent_installed_bool "xflux-illustrator")"
+    ps_agent_b="$(_persona_agent_installed_bool "xflux-storyboarder")"
+    pg_skills_b="$(_persona_skills_installed_bool "xflux-photographer")"
+    pi_skills_b="$(_persona_skills_installed_bool "xflux-illustrator")"
+    ps_skills_b="$(_persona_skills_installed_bool "xflux-storyboarder")"
+    pg_count="$(_persona_skills_count "xflux-photographer")"
+    pi_count="$(_persona_skills_count "xflux-illustrator")"
+    ps_count="$(_persona_skills_count "xflux-storyboarder")"
+    bundled_skills="$(_bundled_skills_count)"
+
+    # Emit JSON manually (no jq dependency required).
+    printf '{\n'
+    printf '  "project_root": "%s",\n'   "$ROOT"
+    printf '  "uv_version": "%s",\n'     "$uv_ver"
+    printf '  "main_venv_exists": %s,\n' "$venv_ok"
+    printf '  "python_version": "%s",\n' "$python_ver"
+    printf '  "hf_home": "%s",\n'        "${HF_HOME:-}"
+    printf '  "hf_home_exists": %s,\n'   "$hf_exists"
+    printf '  "ffmpeg_available": %s,\n' "$ffmpeg_ok"
+    printf '  "wan_venv_path": "%s",\n'  "$wan_python"
+    printf '  "wan_venv_exists": %s,\n'  "$wan_venv_ok"
+    printf '  "wan_model_dir": "%s",\n'  "$wan_model_dir"
+    printf '  "wan_model_exists": %s,\n' "$wan_model_ok"
+    printf '  "disk_free": "%s",\n'      "$disk_free"
+    printf '  "personas": {\n'
+    printf '    "bundled_agents": 3,\n'
+    printf '    "bundled_skills": %s,\n' "$bundled_skills"
+    printf '    "agents": [\n'
+    printf '      {"name": "xflux-photographer", "installed": %s},\n' "$pg_agent_b"
+    printf '      {"name": "xflux-illustrator", "installed": %s},\n'  "$pi_agent_b"
+    printf '      {"name": "xflux-storyboarder", "installed": %s}\n'  "$ps_agent_b"
+    printf '    ],\n'
+    printf '    "skills": [\n'
+    printf '      {"persona": "photographer", "installed": %s, "count": %s},\n' "$pg_skills_b" "$pg_count"
+    printf '      {"persona": "illustrator", "installed": %s, "count": %s},\n'  "$pi_skills_b" "$pi_count"
+    printf '      {"persona": "storyboarder", "installed": %s, "count": %s}\n'  "$ps_skills_b" "$ps_count"
+    printf '    ]\n'
+    printf '  }\n'
+    printf '}\n'
+}
+
+_cmd_doctor_help() {
+    printf 'Usage: xflux doctor [--json] [-h|--help]\n'
+    printf '\n'
+    printf 'Run a local environment health check and report readiness for xgen operations.\n'
+    printf '\n'
+    printf 'Options:\n'
+    printf '  --json     Emit a machine-readable JSON object instead of human text.\n'
+    printf '  -h, --help Print this help and exit.\n'
+    printf '\n'
+    printf 'What doctor checks:\n'
+    printf '  uv               uv binary version\n'
+    printf '  main venv        Python venv at ROOT/.venv\n'
+    printf '  Python version   interpreter version inside the venv\n'
+    printf '  HF_HOME          HuggingFace model-cache directory (exists?)\n'
+    printf '  ffmpeg           ffmpeg on PATH (required for mflux video backend)\n'
+    printf '  Wan venv         mlx-video Python 3.12 venv (required for --backend wan)\n'
+    printf '  Wan T2V models   Wan T2V model directory (XGEN_WAN_MODEL_DIR)\n'
+    printf '  Disk free        available space on the models volume\n'
+    printf '  Personas         which xflux-* agents and skill trees are installed\n'
+    printf '\n'
+    printf 'JSON output keys (--json):\n'
+    printf '  project_root, uv_version, main_venv_exists, python_version,\n'
+    printf '  hf_home, hf_home_exists, ffmpeg_available,\n'
+    printf '  wan_venv_path, wan_venv_exists, wan_model_dir, wan_model_exists,\n'
+    printf '  disk_free, personas.{bundled_agents, bundled_skills, agents[], skills[]}\n'
+    printf '\n'
+    printf 'Examples:\n'
+    printf '  xflux doctor\n'
+    printf '  xflux doctor --json\n'
+}
+
+_cmd_doctor() {
+    case "${1:-}" in
+        --help|-h)
+            _cmd_doctor_help
+            ;;
+        --json)
+            _cmd_doctor_json
+            ;;
+        *)
+            _cmd_doctor_text
+            ;;
+    esac
+}
+
+_cmd_setup_wan() {
+    local wan_python
+    wan_python="$(_config_value wan_python_venv)"
+    if [ -z "$wan_python" ]; then
+        wan_python="$ROOT/.venv-wan/bin/python"
+    fi
+
+    local wan_venv_dir
+    wan_venv_dir="$(dirname "$(dirname "$wan_python")")"
+
+    if [ -x "$wan_python" ]; then
+        printf 'xflux setup-wan: Wan venv already exists at %s\n' "$wan_venv_dir"
+        printf '  No action taken.\n'
+        printf '  To reinstall, delete the venv directory and re-run xflux setup-wan.\n'
+        return 0
+    fi
+
+    printf 'xflux setup-wan: creating Python 3.12 venv at %s\n' "$wan_venv_dir"
+    uv venv "$wan_venv_dir" --python 3.12
+
+    printf 'xflux setup-wan: installing mlx-video into the venv\n'
+    "$wan_venv_dir/bin/pip" install --quiet \
+        'git+https://github.com/Blaizzy/mlx-video.git'
+
+    printf 'xflux setup-wan: venv ready at %s\n' "$wan_venv_dir"
+    printf '\n'
+    printf 'IMPORTANT — model download required (not done here):\n'
+    printf '  The Wan model weights are NOT downloaded automatically (they are large).\n'
+    printf '  See docs/video.md section "Setting up on a new machine" for download steps.\n'
+    printf '  Quick reference:\n'
+    printf '    huggingface-cli download mlx-community/Phantom-Wan-1.3B \\\n'
+    printf '      --local-dir %s\n' "${XGEN_WAN_MODEL_DIR:-$HF_HOME/wan-t2v-1.3b}"
+}
+
+_cmd_help() {
+    printf 'xflux — stable on-PATH launcher for xgen\n'
+    printf '\n'
+    printf 'Launcher subcommands (handled by xflux itself):\n'
+    printf '  xflux setup             uv sync — create or update the main Python venv\n'
+    printf '  xflux doctor            environment health report (uv, venv, HF_HOME, ffmpeg, Wan)\n'
+    printf '  xflux doctor --json     same report as machine-readable JSON\n'
+    printf '  xflux setup-wan         bootstrap the Wan/mlx-video Python 3.12 venv\n'
+    printf '  xflux help              show this message\n'
+    printf '  xflux --xflux-help      same as "xflux help"\n'
+    printf '\n'
+    printf 'Everything else is forwarded to xgen via "uv run --project ROOT xgen":\n'
+    printf '  xflux image "prompt"    generate an image\n'
+    printf '  xflux video "prompt"    generate a video\n'
+    printf '  xflux batch file.txt    batch generate from a prompts file\n'
+    printf '  xflux --help            show xgen CLI help\n'
+    printf '\n'
+    printf 'Environment variables:\n'
+    printf '  XGEN_HOME    override project root  (default: derived from script real path)\n'
+    printf '  HF_HOME      HuggingFace cache dir  (default: XGEN_HF_HOME, else ~/.cache/huggingface)\n'
+    printf '\n'
+    printf 'Project root: %s\n' "$ROOT"
+}
+
+# ---------------------------------------------------------------------------
+# 6. Dispatch
+# ---------------------------------------------------------------------------
+case "${1:-}" in
+    setup)
+        shift
+        _cmd_setup "$@"
+        ;;
+    doctor)
+        shift
+        _cmd_doctor "${@:-}"
+        ;;
+    setup-wan)
+        shift
+        _cmd_setup_wan "$@"
+        ;;
+    help|--xflux-help)
+        _cmd_help
+        ;;
+    *)
+        # Pass everything through to xgen via uv.  --project tells uv which
+        # pyproject.toml / venv to use WITHOUT changing the working directory,
+        # so relative paths the user passes (e.g. --image ./photo.jpg) still
+        # resolve against the user's actual CWD rather than the project root.
+        exec uv run --project "$ROOT" xgen "$@"
+        ;;
+esac

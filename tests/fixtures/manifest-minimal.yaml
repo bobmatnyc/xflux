@@ -1,0 +1,22 @@
+version: 1
+
+project:
+  name: "hello-xgen"
+  defaults:
+    model: "zimage-turbo"
+    width: 512
+    height: 512
+
+characters: []
+
+scenes:
+  - id: meadow
+    setting: "sunlit meadow, rolling hills"
+    lighting: "golden hour, warm side light"
+    style: "cinematic, photorealistic"
+
+storyboard:
+  - id: s01
+    scene: meadow
+    action: "a lone traveller walks toward the horizon"
+    camera: "wide shot, static"

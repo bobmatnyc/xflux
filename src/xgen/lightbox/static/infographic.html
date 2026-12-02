@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Infographic</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<!-- Reuses the "improve-page info-page" theme (header layout, [hidden]
+     override, focus rings) — see style.css. Page-specific rules live in the
+     "Infographic page" section appended to style.css. -->
+<body class="improve-page info-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Infographic</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Infographic</span>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="infographic-app" class="info-main">
+    <section id="infographic-content" class="info-section">
+      <h1>Infographic</h1>
+      <p class="settings-help">
+        Turn a prompt into an infographic. Content is drafted via the OpenRouter
+        API (set <code>OPENROUTER_API_KEY</code> in the environment or
+        <code>.env.local</code>); all rendering is local.
+      </p>
+
+      <form id="infographic-form" class="info-block settings-block">
+        <div class="settings-field-row ig-field-column">
+          <label for="ig-prompt">Prompt</label>
+          <textarea id="ig-prompt" rows="3" placeholder="e.g. history of the internet, the water cycle, AI milestones 2015-2026"></textarea>
+        </div>
+
+        <div class="settings-field-row">
+          <label for="ig-format">Format</label>
+          <select id="ig-format">
+            <option value="markdown">Markdown</option>
+            <option value="mermaid">Mermaid diagram</option>
+            <option value="svg">SVG</option>
+            <option value="png">PNG (raster)</option>
+          </select>
+        </div>
+
+        <div class="settings-field-row ig-png-only" id="ig-width-row" hidden>
+          <label for="ig-width">Width</label>
+          <input type="number" id="ig-width" min="64" max="8192" step="1" placeholder="1200">
+          <span>px (PNG only)</span>
+        </div>
+
+        <div class="settings-actions">
+          <button type="submit" id="ig-generate-btn">Generate</button>
+        </div>
+      </form>
+
+      <p id="ig-status" class="settings-help" role="status" hidden></p>
+      <p id="ig-error" class="settings-error" role="alert" hidden></p>
+
+      <div id="ig-result" class="info-block ig-result" hidden>
+        <div class="ig-result-toolbar">
+          <a id="ig-download" class="crumb" download href="#">Download</a>
+        </div>
+        <div id="ig-output" class="ig-output"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/drop-guard.js"></script>
+  <script src="/mermaid.min.js"></script>
+  <script src="/error-copy.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/infographic.js"></script>
+</body>
+</html>

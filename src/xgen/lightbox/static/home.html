@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Home</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <!-- Guard against a stray file-drop navigating the whole window to a
+       file:// URL (WKWebView default) — the launcher receives no drops. -->
+  <script defer src="/drop-guard.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<!-- body reuses the shared "improve-page" theme (header layout, [hidden]
+     override, focus rings). The launcher-specific tile grid lives under the
+     .home-page class — see style.css's "Home tool launcher" section. -->
+<body class="improve-page home-page">
+  <header id="header" class="xf-header">
+    <!-- On Home the brand IS the current page, so it is a plain (non-link)
+         lockup — identical structure to every other page's header for the
+         same height/padding/alignment. Section label reads "Home". -->
+    <div class="xf-brand">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Home</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </div>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main class="home-main">
+    <section class="home-hero" aria-label="Welcome">
+      <h1 class="home-title">What do you want to make?</h1>
+      <p class="home-subtitle">Fast image &amp; video tools for your Mac, running locally on MLX. Pick a tool to begin.</p>
+    </section>
+
+    <section class="home-tools" aria-label="Tools">
+      <h2 class="home-group-label">Create</h2>
+      <div class="tool-tiles">
+        <a class="tool-tile" href="/generate">
+          <span class="tile-icon" aria-hidden="true">🎨</span>
+          <span class="tile-name">Generate</span>
+          <span class="tile-desc">Text-to-image, generated locally on your Mac.</span>
+        </a>
+        <a class="tool-tile" href="/improve">
+          <span class="tile-icon" aria-hidden="true">✨</span>
+          <span class="tile-name">Improve</span>
+          <span class="tile-desc">Enhance, upscale, retouch and develop a photo.</span>
+        </a>
+        <a class="tool-tile" href="/style">
+          <span class="tile-icon" aria-hidden="true">🖌️</span>
+          <span class="tile-name">Apply Style</span>
+          <span class="tile-desc">Transfer a look or style onto your image.</span>
+        </a>
+        <a class="tool-tile" href="/infographic">
+          <span class="tile-icon" aria-hidden="true">📊</span>
+          <span class="tile-name">Infographic</span>
+          <span class="tile-desc">Turn notes into a clean, shareable graphic.</span>
+        </a>
+        <a class="tool-tile" href="/video">
+          <span class="tile-icon" aria-hidden="true">🎬</span>
+          <span class="tile-name">Video</span>
+          <span class="tile-desc">Animate a prompt or bring a still image to life.</span>
+        </a>
+        <a class="tool-tile tile-gallery" href="/gallery">
+          <span class="tile-icon" aria-hidden="true">🖼️</span>
+          <span class="tile-name">Gallery</span>
+          <span class="tile-desc">Browse and review everything you&rsquo;ve made.</span>
+        </a>
+      </div>
+
+      <h2 class="home-group-label">More</h2>
+      <div class="tool-tiles tool-tiles-secondary">
+        <a class="tool-tile tile-compact" href="/settings">
+          <span class="tile-icon" aria-hidden="true">⚙️</span>
+          <span class="tile-name">Settings</span>
+          <span class="tile-desc">Models, output folder &amp; preferences.</span>
+        </a>
+        <a class="tool-tile tile-compact" href="/help">
+          <span class="tile-icon" aria-hidden="true">❓</span>
+          <span class="tile-name">Help</span>
+          <span class="tile-desc">Guides and keyboard shortcuts.</span>
+        </a>
+        <a class="tool-tile tile-compact" href="/credits">
+          <span class="tile-icon" aria-hidden="true">ℹ️</span>
+          <span class="tile-name">Credits</span>
+          <span class="tile-desc">Version, license &amp; attribution.</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <script src="/output-status.js"></script>
+</body>
+</html>

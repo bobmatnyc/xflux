@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Video</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* Provider-moderated model badge (next to the model <select>) — mirrors
+       generate.html's .gen-model-badge: an unobtrusive informational chip that
+       never blocks selection. */
+    .cv-model-badge {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      flex-shrink: 0; white-space: nowrap; cursor: help;
+      padding: 0.15rem 0.55rem; border-radius: 999px;
+      background: var(--meta-chip-bg, var(--bg3, rgba(127,127,127,0.12)));
+      border: 1px solid var(--meta-chip-border, var(--border, rgba(127,127,127,0.3)));
+      color: var(--text-muted); font-size: 0.72rem;
+    }
+    .cv-model-badge[hidden] { display: none; }
+  </style>
+</head>
+<!-- One unified Video page. A segmented tab control (Generate | Extend) at the
+     top swaps between two panels on the same page (no navigation):
+       • Generate — cloud text-to-video (POST /v1/video/generate). Prompt +
+         provider/model dropdown, length/aspect/resolution controls. cv-* ids.
+       • Extend   — continue a source clip (POST /v1/video/extend), Local Wan2.1
+         I2V or Cloud Wan 2.7 i2v. Source dropzone + continuation prompt. ve-* ids.
+     Deep link: /video#extend opens straight on the Extend tab (so old
+     /video-extend bookmarks land on the right tab; /video-extend now 301s here).
+     Reuses the same "improve-page info-page video-extend-page" theme shell
+     (header layout, [hidden] override, focus rings, result frame, develop-overlay
+     progress ring). The two progress overlays use distinct ids (cv-* vs ve-*)
+     so they never clash. -->
+<body class="improve-page info-page video-extend-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Video</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/style">Apply Style</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Video</span>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="video-app" class="info-main">
+    <section id="video-content" class="info-section">
+      <h1>Video</h1>
+
+      <!-- Generate | Extend tab switch. Clicking a tab swaps the visible panel
+           on this same page (no navigation). Default = Generate; /video#extend
+           opens directly on Extend. Wired in video.js (setupVideoTabs). -->
+      <div class="video-tabs" role="tablist" aria-label="Video mode">
+        <button type="button" id="video-tab-generate" class="video-tab"
+                role="tab" aria-selected="true" aria-controls="video-panel-generate"
+                data-tab="generate">Generate</button>
+        <button type="button" id="video-tab-extend" class="video-tab"
+                role="tab" aria-selected="false" aria-controls="video-panel-extend"
+                data-tab="extend">Extend</button>
+      </div>
+
+      <!-- ============================ GENERATE ============================ -->
+      <div id="video-panel-generate" class="video-panel"
+           role="tabpanel" aria-labelledby="video-tab-generate">
+        <p class="settings-help">
+          Generate a short video from a text prompt using a cloud provider
+          (AtlasCloud or Together, Wan 2.7). This is a network call &mdash; the
+          prompt is sent to the selected provider, which returns an MP4. A clip
+          typically takes tens of seconds to a few minutes.
+        </p>
+
+        <form id="cv-form" class="info-block settings-block">
+          <div class="settings-field-row ig-field-column">
+            <label for="cv-prompt">Prompt</label>
+            <textarea
+              id="cv-prompt"
+              rows="3"
+              placeholder="e.g. a red fox trotting through fresh snow at dawn, cinematic"
+            ></textarea>
+          </div>
+
+          <div class="settings-field-row">
+            <label for="cv-provider">Provider
+              <select id="cv-provider"></select>
+            </label>
+            <label for="cv-model">Model
+              <select id="cv-model"></select>
+            </label>
+            <span id="cv-model-badge" class="cv-model-badge" hidden
+                  title="This model enforces the provider's content policy, which can't be disabled.">
+              &#128737; moderated
+            </span>
+          </div>
+
+          <!-- Aspect ratio + short-side resolution. These derive width/height (the
+               short side == the chosen resolution) and populate the Advanced
+               Width/Height inputs below, which are sent in the request. A cloud
+               provider maps them onto its nearest supported preset (best-effort).
+               Sticky per-device via localStorage (see video.js). -->
+          <div class="settings-field-row">
+            <label for="cv-aspect-ratio">Aspect ratio
+              <select id="cv-aspect-ratio">
+                <option value="1:1" selected>1:1 (square)</option>
+                <option value="16:9">16:9 (landscape)</option>
+                <option value="9:16">9:16 (portrait)</option>
+                <option value="3:2">3:2 (landscape)</option>
+                <option value="2:3">2:3 (portrait)</option>
+              </select>
+            </label>
+            <label for="cv-resolution">Resolution (short side)
+              <select id="cv-resolution">
+                <option value="720" selected>720 px</option>
+                <option value="1440">1440 px</option>
+              </select>
+            </label>
+            <!-- Video length. Options are scoped per provider in video.js
+                 (AtlasCloud: 5/10/15s; Together: 5/10s) and sent as duration_s
+                 (float). Sticky per-device via localStorage. -->
+            <label for="cv-duration">Length
+              <select id="cv-duration"></select>
+            </label>
+          </div>
+
+          <details class="advanced-details">
+            <summary>Advanced overrides</summary>
+            <label for="cv-width">Width px (optional)
+              <input type="number" id="cv-width" min="1" step="1" placeholder="provider preset (mapped)">
+            </label>
+            <label for="cv-height">Height px (optional)
+              <input type="number" id="cv-height" min="1" step="1" placeholder="provider preset (mapped)">
+            </label>
+            <label for="cv-seed">Seed (optional)
+              <input type="number" id="cv-seed" min="0" step="1" placeholder="random">
+            </label>
+          </details>
+
+          <button type="submit" id="cv-submit-btn" disabled>&#10024; Generate Video</button>
+        </form>
+
+        <p id="cv-status-msg" class="status-msg" role="status" aria-live="polite"></p>
+        <p id="cv-error-msg" class="error-msg" role="alert" hidden></p>
+
+        <div id="cv-result-frame" class="ve-result-frame">
+          <video id="cv-result-video" class="ve-result-video" controls hidden></video>
+          <p id="cv-result-placeholder" class="viewer-placeholder">
+            Type a prompt and press Generate Video
+          </p>
+
+          <!--
+            Grok-style estimated-progress overlay shared with the Extend tab /
+            Improve / Apply Style — reuses the "develop-overlay" CSS classes
+            verbatim (see style.css) with page-local ids. A cloud-video job never
+            reports step-level progress (no progress_cb is wired for
+            JobKind.CLOUD_VIDEO in xgen.api.jobs — same as video-extend), so this
+            panel drives the ring with a single time-based estimate. See
+            video.js startCloudVideoOverlay().
+          -->
+          <div id="cv-overlay" class="develop-overlay" hidden>
+            <img id="cv-overlay-backdrop" class="develop-overlay-backdrop" alt="" hidden>
+            <div class="develop-overlay-content">
+              <div id="cv-overlay-ring" class="develop-overlay-ring">
+                <div class="develop-overlay-ring-hole">
+                  <span id="cv-overlay-percent" class="develop-overlay-percent">0%</span>
+                </div>
+              </div>
+              <span id="cv-overlay-label" class="develop-overlay-label">Queued&hellip;</span>
+              <span id="cv-overlay-elapsed" class="develop-overlay-elapsed">0:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="cv-result-actions" class="settings-actions" hidden>
+          <button type="button" id="cv-save-btn">&#8681; Save</button>
+        </div>
+      </div>
+
+      <!-- ============================= EXTEND ============================= -->
+      <div id="video-panel-extend" class="video-panel"
+           role="tabpanel" aria-labelledby="video-tab-extend" hidden>
+        <p class="settings-help">
+          Continue a video clip: the last frame is extracted, optionally
+          captioned, and used to generate a new continuation clip that is
+          concatenated onto the source. Local (Wan2.1 I2V) keeps everything on
+          this machine and can take several minutes; Cloud (Wan 2.7 i2v via
+          AtlasCloud) sends the last frame to the provider.
+        </p>
+
+        <form id="ve-form" class="info-block settings-block">
+          <input
+            type="file"
+            id="ve-source-file"
+            name="file"
+            hidden
+            accept=".mp4,.mov,.m4v,.webm,.mkv,.avi"
+          >
+
+          <div
+            id="ve-dropzone"
+            class="ve-dropzone"
+            aria-label="Source video — drag and drop, or choose a video file"
+          >
+            <video id="ve-source-preview" class="ve-source-preview" muted playsinline controls hidden></video>
+            <p id="ve-dropzone-placeholder" class="ve-dropzone-placeholder">
+              Drag a video here
+              <span class="settings-actions">
+                <button type="button" id="ve-choose-btn">Choose Video&hellip;</button>
+              </span>
+              <span class="hint">Accepts .mp4, .mov, .m4v, .webm, .mkv, .avi</span>
+            </p>
+          </div>
+
+          <div class="settings-field-row ig-field-column">
+            <label for="ve-prompt">Continuation prompt (optional)</label>
+            <textarea
+              id="ve-prompt"
+              rows="3"
+              placeholder="e.g. camera slowly pans right, revealing a mountain range"
+            ></textarea>
+          </div>
+          <p class="settings-help">
+            Leave empty to auto-describe the last frame via vision captioning
+            (requires <code>OPENROUTER_API_KEY</code> on the server); set a prompt
+            to skip captioning and use it directly.
+          </p>
+
+          <!-- Backend selector. "Local" runs Wan2.1 I2V on this machine (default,
+               all-local, several minutes). "Cloud" generates the continuation via
+               AtlasCloud Wan 2.7 i2v — the last frame is sent inline (base64) to
+               the provider (requires ATLASCLOUD_API_KEY on the server). Sticky
+               per-device via localStorage (see video.js). -->
+          <div class="settings-field-row">
+            <label for="ve-backend">Backend
+              <select id="ve-backend">
+                <option value="local" selected>Local (Wan2.1 I2V)</option>
+                <option value="cloud">Cloud (Wan 2.7 i2v &middot; AtlasCloud)</option>
+              </select>
+            </label>
+          </div>
+
+          <details class="advanced-details">
+            <summary>Advanced overrides</summary>
+            <label for="ve-frames">Frames (optional)
+              <input type="number" id="ve-frames" min="1" step="1" placeholder="backend default (81; must be 4n+1)">
+            </label>
+            <label for="ve-fps">FPS (optional)
+              <input type="number" id="ve-fps" min="1" step="1" placeholder="backend default">
+            </label>
+            <label for="ve-seed">Seed (optional)
+              <input type="number" id="ve-seed" min="0" step="1" placeholder="random">
+            </label>
+            <label for="ve-width">Width px (optional)
+              <input type="number" id="ve-width" min="1" step="1" placeholder="backend default (source width)">
+            </label>
+            <label for="ve-height">Height px (optional)
+              <input type="number" id="ve-height" min="1" step="1" placeholder="backend default (source height)">
+            </label>
+          </details>
+
+          <button type="submit" id="ve-submit-btn" disabled>&#10024; Extend Video</button>
+        </form>
+
+        <p id="ve-status-msg" class="status-msg" role="status" aria-live="polite"></p>
+        <p id="ve-error-msg" class="error-msg" role="alert" hidden></p>
+
+        <div id="ve-result-frame" class="ve-result-frame">
+          <video id="ve-result-video" class="ve-result-video" controls hidden></video>
+          <p id="ve-result-placeholder" class="viewer-placeholder">
+            Choose a source video and press Extend Video
+          </p>
+
+          <!--
+            Grok-style estimated-progress overlay shared with Improve/Apply
+            Style — reuses the "develop-overlay" CSS classes verbatim (see
+            style.css) with page-local ids. A video-extend job never reports
+            step-level progress (no progress_cb is wired for JobKind.VIDEO_EXTEND
+            in xgen.api.jobs — same as a plain "generate" or "style" job), so
+            this panel drives the ring with the same single time-based estimate
+            style.js uses for Apply Style, just with a much longer
+            EXTEND_OVERLAY_EXPECTED_MS (a Wan I2V continuation clip takes several
+            minutes, not ~1 minute). See video.js startExtendOverlay().
+          -->
+          <div id="ve-overlay" class="develop-overlay" hidden>
+            <img id="ve-overlay-backdrop" class="develop-overlay-backdrop" alt="" hidden>
+            <div class="develop-overlay-content">
+              <div id="ve-overlay-ring" class="develop-overlay-ring">
+                <div class="develop-overlay-ring-hole">
+                  <span id="ve-overlay-percent" class="develop-overlay-percent">0%</span>
+                </div>
+              </div>
+              <span id="ve-overlay-label" class="develop-overlay-label">Queued&hellip;</span>
+              <span id="ve-overlay-elapsed" class="develop-overlay-elapsed">0:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ve-result-actions" class="settings-actions" hidden>
+          <button type="button" id="ve-save-btn">&#8681; Save</button>
+          <button type="button" id="ve-extend-again-btn">Extend again</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/upload-bytes.js"></script>
+  <script src="/error-copy.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/video.js"></script>
+</body>
+</html>

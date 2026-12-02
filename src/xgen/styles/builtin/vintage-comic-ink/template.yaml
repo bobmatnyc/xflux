@@ -1,0 +1,19 @@
+name: vintage-comic-ink
+description: >
+  Convert a photo into a vintage 1960s comic-book ink illustration with bold
+  linework and halftone shading, preserving likeness, pose, and framing.
+model: dev-kontext
+guidance: 2.8
+steps: 28
+target_long_edge: 1024
+instruction: >
+  Redraw this photograph as a vintage 1960s comic-book illustration: bold,
+  confident black ink outlines, dramatic graphic shading built from dot-based
+  halftone patterns, high contrast lighting with hard-edged shadow shapes,
+  slightly exaggerated linework typical of classic hand-inked comic art.
+  Preserve the subject's exact facial features, expression, pose, hairstyle,
+  and the original composition and framing precisely. Limited flat color
+  palette (or black-and-white with halftone gray tones), clean paper-white
+  background, crisp inked edges, no painterly blending — every tonal
+  transition reads as either a hard line or a halftone dot pattern.
+tags: ["comic", "ink", "halftone", "portrait", "illustration"]

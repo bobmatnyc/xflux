@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xgen Lightbox</title>
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header id="header" class="xf-header">
+    <!-- Home affordance = the xFlux wordmark lockup (shared .xf-brand/.xf-titles
+         structure used by every other page's header, for identical height/
+         padding/alignment). Stays a role=button, not an <a>: "home" means the
+         Recents landing (bare URL, no hash) via goRecents() in app.js, which
+         an href can't express. -->
+    <div class="xf-brand" id="logo-home" role="button" tabindex="0" title="Recents (home)">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Gallery</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </div>
+    <nav id="breadcrumbs" aria-label="breadcrumb"></nav>
+    <button type="button" id="clear-folder-btn" class="btn-danger" hidden>Clear folder</button>
+    <nav aria-label="tools" class="tool-nav">
+      <a href="/">Home</a>
+      <a href="/generate">Generate</a>
+      <a href="/improve">Improve</a>
+      <a href="/style">Apply Style</a>
+      <a href="/infographic">Infographic</a>
+      <a href="/video">Video</a>
+      <a href="/settings">Settings</a>
+      <a href="/help">Help</a>
+      <a href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="recents" class="recents" aria-label="Recent images" hidden>
+      <div class="recents-header">
+        <h2 class="recents-title">Recents</h2>
+        <a id="browse-all" class="browse-all" href="#/">Browse all folders &rarr;</a>
+      </div>
+      <div id="recents-list" class="recents-grid"></div>
+      <p id="recents-empty" class="empty-msg" hidden>No generated images yet.</p>
+    </section>
+    <div id="readme" class="readme" hidden></div>
+    <section id="dirs" class="dir-list" aria-label="Subdirectories"></section>
+    <section id="images" class="image-grid" aria-label="Images"></section>
+    <p id="empty-msg" class="empty-msg" hidden>No images or subdirectories here.</p>
+  </main>
+
+  <!-- Lightbox overlay — image-dominant detail view: a vertical stack of a
+       slim header (title + close), the image area (flex:1, takes most of the
+       panel), and a footer strip (metadata + actions). See .lb-panel/.lb-header/
+       .lb-image-wrap/.lb-footer in style.css. Prev/next stay as overlay buttons
+       on the image area itself (the natural place for image-to-image nav). -->
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
+    <div class="lb-backdrop" id="lb-backdrop"></div>
+    <div class="lb-panel">
+      <header class="lb-header">
+        <h3 id="lb-title" class="lb-title"></h3>
+        <button class="lb-close" id="lb-close" aria-label="Close">&times;</button>
+      </header>
+
+      <div class="lb-image-wrap">
+        <button class="lb-nav lb-prev" id="lb-prev" aria-label="Previous image">&#8249;</button>
+        <img id="lb-img" src="" alt="" class="lb-img">
+        <button class="lb-nav lb-next" id="lb-next" aria-label="Next image">&#8250;</button>
+      </div>
+
+      <footer class="lb-footer" aria-label="Image metadata and actions">
+        <div id="lb-meta-fields" class="lb-meta-fields"></div>
+        <div class="lb-actions">
+          <div class="lb-openin-row">
+            <button type="button" id="lb-open-generate-btn" title="Open this image in Generate as an img2img source">Open in Generate</button>
+            <button type="button" id="lb-open-improve-btn" title="Open this image in the Improve tool">Open in Improve</button>
+            <button type="button" id="lb-open-style-btn" title="Open this image in Apply Style">Open in Apply Style</button>
+          </div>
+          <div class="lb-save-row">
+            <button type="button" id="lb-save-btn" title="Save this image">Save</button>
+            <button type="button" id="lb-copy-btn" hidden title="Copy this image to the clipboard at full resolution">Copy</button>
+            <button type="button" id="lb-save-photos-btn" hidden title="Import this image into Apple Photos">Save to Photos</button>
+          </div>
+          <div class="lb-delete-row">
+            <button type="button" id="lb-delete-btn" class="btn-danger">Move to Trash</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/native-save.js"></script>
+  <script src="/copy-image.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

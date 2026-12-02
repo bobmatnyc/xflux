@@ -1,0 +1,20 @@
+name: illustrator-watercolor
+description: >
+  Soft watercolor and gouache illustration: translucent washes, paper texture,
+  organic edges. Dev model for quality rendering at portrait dimensions.
+
+persona: illustrator
+model: dev
+steps: 20
+guidance: 3.5
+width: 1152
+height: 1536
+
+style_prompt_fragment: >-
+  watercolor illustration, soft translucent washes, visible paper texture,
+  wet-on-wet blending, organic color bleeding at edges, gouache highlights,
+  traditional media look, delicate linework, pastel palette
+
+negative_prompt_fragment: >-
+  digital art aesthetic, hard edges, neon colors, photorealistic,
+  vector illustration, cel shading

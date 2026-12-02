@@ -1,0 +1,18 @@
+name: storyboard-animation
+description: >
+  Stylized animation storyboard: 16:9 widescreen, Qwen model for
+  long detailed scene descriptions, cel-shaded animation aesthetic.
+
+persona: storyboarder
+model: qwen
+steps: 4
+width: 1280
+height: 720
+
+style_prompt_fragment: >-
+  animation storyboard, stylized 2D animation frame, clean composition,
+  expressive character staging, widescreen cinematic framing, animated series quality,
+  clear action line, story beat visible
+
+negative_prompt_fragment: >-
+  photorealistic, live action, 3D render, cluttered composition

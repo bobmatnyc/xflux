@@ -1,0 +1,20 @@
+name: photographer-golden-hour
+description: >
+  Warm golden-hour portraiture: directional backlight, rim glow, soft shadows.
+  Tuned for the dev model at portrait dimensions (1152x1536).
+
+persona: photographer
+model: dev
+steps: 25
+guidance: 3.5
+width: 1152
+height: 1536
+
+style_prompt_fragment: >-
+  golden hour photography, warm backlight, rim light halo,
+  soft diffuse shadows, 85mm portrait lens, shallow depth of field,
+  bokeh background, cinematic color grade
+
+negative_prompt_fragment: >-
+  harsh flash, overexposed highlights, flat artificial lighting,
+  studio strobe, harsh shadows

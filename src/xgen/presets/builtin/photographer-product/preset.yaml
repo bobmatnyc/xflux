@@ -1,0 +1,20 @@
+name: photographer-product
+description: >
+  Clean commercial product photography: neutral background, controlled lighting,
+  sharp detail. Square format for versatile marketing use.
+
+persona: photographer
+model: dev
+steps: 20
+guidance: 3.5
+width: 1536
+height: 1536
+
+style_prompt_fragment: >-
+  product photography, clean neutral white background, soft box lighting,
+  commercial photography, sharp product detail, professional product shot,
+  even exposure, subtle shadow for depth
+
+negative_prompt_fragment: >-
+  cluttered background, harsh shadows, lens flare, motion blur,
+  lifestyle context, people in frame

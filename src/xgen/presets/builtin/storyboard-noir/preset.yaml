@@ -1,0 +1,14 @@
+name: storyboard-noir
+description: >
+  Film noir storyboard: widescreen 2.35:1 cinematic framing with the
+  example-noir theme's high-contrast monochrome aesthetic automatically applied.
+  Demonstrates embedded theme reference — no model override; let the project
+  default or explicit --model flag determine the model.
+
+persona: storyboarder
+width: 1920
+height: 816
+theme: example-noir
+
+style_prompt_fragment: >-
+  widescreen storyboard panel, sharp establishing frame, noir composition

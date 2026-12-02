@@ -1,0 +1,18 @@
+name: photographer-street
+description: >
+  Candid street photography: handheld energy, decisive moment, available light.
+  Fast turbo model at square format for rapid concept drafting.
+
+persona: photographer
+model: zimage-turbo
+steps: 4
+width: 1024
+height: 1024
+
+style_prompt_fragment: >-
+  street photography, candid moment, available light, handheld camera movement,
+  reportage style, urban environment, authentic expression, decisive moment,
+  35mm film grain aesthetic
+
+negative_prompt_fragment: >-
+  posed, studio, artificial lighting, stock photography look, over-processed

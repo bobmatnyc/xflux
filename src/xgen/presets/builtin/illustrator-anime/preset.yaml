@@ -1,0 +1,19 @@
+name: illustrator-anime
+description: >
+  Japanese anime and manga illustration style: cel shading, clean linework,
+  expressive faces. Qwen model for long detailed prompt support.
+
+persona: illustrator
+model: qwen
+steps: 4
+width: 1024
+height: 1024
+
+style_prompt_fragment: >-
+  anime illustration style, cel shading, clean line art, vibrant colors,
+  expressive large eyes, manga aesthetic, 2D animation frame quality,
+  dynamic composition
+
+negative_prompt_fragment: >-
+  realistic photography, 3D render, western comic book, realistic proportions,
+  low contrast, blurry linework

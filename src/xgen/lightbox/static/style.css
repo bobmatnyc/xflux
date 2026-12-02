@@ -1,0 +1,2462 @@
+/* xgen Lightbox — light / dark / system theme system.
+
+   THEME RESOLUTION (see also the inline no-flash <script> in each page <head>
+   and static/theme.js):
+     • data-theme="dark"  → dark palette (the original look)
+     • data-theme="light" → light palette (designed below)
+     • NO data-theme attr  → "system": follows prefers-color-scheme LIVE, for
+       BOTH the app's own tokens (the @media blocks below) AND vendored Pico
+       (its built-in prefers-color-scheme handling applies when no data-theme
+       is set). The inline head script sets/removes data-theme before first
+       paint; theme.js drives the interactive controls + persistence
+       (localStorage key 'xflux-theme', values light|dark|system).
+
+   DARK is the base (:root) and therefore the fallback; it also covers
+   data-theme="dark" and system-dark. LIGHT is applied both explicitly
+   (:root[data-theme="light"]) and for system-light (@media prefers-color-scheme
+   :light on a :root with no explicit attr). The Pico mapping and the
+   body.improve-page brand block reference these tokens, so both adapt with the
+   theme automatically. */
+
+:root {
+  /* Structural tokens — theme-independent. */
+  --thumb-size: 220px;
+  /* Modern radii rhythm (~7–14px). */
+  --radius: 10px;
+  --radius-sm: 7px;
+  --radius-lg: 14px;
+  --ring: 0 0 0 3px var(--ring-color);   /* --ring-color is theme-scoped below */
+  --transition: 0.16s ease;
+  /* xFlux brand gradient — identical in both themes; reads well on a dark OR a
+     light surface. Used for the wordmark text-clip on the improve/style pages
+     AND the gallery header logo, plus the one #submit-btn hero action. Defined
+     at :root (not just body.improve-page) so the gallery — which is not an
+     improve-page — can share the same wordmark lockup. */
+  --xf-blue: #2f6bff;
+  --xf-purple: #8b3cf0;
+  --xf-magenta: #e24bf2;
+  --xf-gradient: linear-gradient(135deg, var(--xf-blue) 0%, var(--xf-purple) 50%, var(--xf-magenta) 100%);
+}
+
+/* ---- DARK palette (base + explicit data-theme="dark") ----
+   Neutral surface ramp — cooler, deeper, higher-contrast than flat greys,
+   giving cards/panels a clear sense of elevation. */
+:root {
+  --bg: #0d0e11;
+  --bg2: #16171c;
+  --bg3: #1e2027;
+  --border: #2b2e37;
+  --border-strong: #3a3e4a;
+  --text: #e7e9ee;
+  --text-muted: #969ba8;   /* lifted from #888 for AA-legible secondary text */
+  --accent: #58c6c6;       /* refined teal — the gallery's own identity */
+  --accent-hover: #82dede;
+  --ring-color: rgba(88, 198, 198, 0.45);
+  /* Restrained elevation/shadow scale (deep shadows read on dark surfaces). */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.50);
+  /* Destructive-action palette (delete/clear/errors). */
+  --danger-text: #e77;
+  --danger-text-hover: #f99;
+  --danger-border: #a33;
+  /* Private-vault (NSFW) window ring — see the "Private-vault window ring"
+     rule near the end of this file. Bright purple: unmistakable against the
+     dark canvas without reading as an error (that's --danger-*). */
+  --nsfw-border: #a855f7;
+  --nsfw-border-glow: rgba(168, 85, 247, 0.28);
+}
+
+/* ---- LIGHT palette ----
+   A cohesive, designed light theme (not an inversion): white cards on a soft
+   cool-neutral canvas, DARKER accents so white button text keeps contrast
+   (see --pico-primary-inverse = var(--bg)), AA-legible text/muted, and softer
+   ink-tinted shadows. Applied for explicit data-theme="light" below and, in
+   the @media block that follows, for system-light. Keep the two in sync. */
+:root[data-theme="light"] {
+  --bg: #f6f7f9;
+  --bg2: #ffffff;
+  --bg3: #eceef1;
+  --border: #d8dbe0;
+  --border-strong: #c2c6cf;
+  --text: #1b1d21;
+  --text-muted: #5b616c;   /* ~5.4:1 on #f6f7f9 — AA for body/secondary text */
+  --accent: #0e8a8a;       /* dark teal: white text reads on it, dark on canvas */
+  --accent-hover: #0b7373;
+  --ring-color: rgba(14, 138, 138, 0.40);
+  --shadow-sm: 0 1px 2px rgba(16, 18, 24, 0.10);
+  --shadow-md: 0 6px 18px rgba(16, 18, 24, 0.12);
+  --shadow-lg: 0 16px 40px rgba(16, 18, 24, 0.18);
+  --danger-text: #c62828;
+  --danger-text-hover: #b71c1c;
+  --danger-border: #e0a3a3;
+  /* Deeper purple than the dark theme's: #a855f7 washes out on a near-white
+     canvas, this holds its own while staying obviously the SAME signal. */
+  --nsfw-border: #7c3aed;
+  --nsfw-border-glow: rgba(124, 58, 237, 0.20);
+}
+@media (prefers-color-scheme: light) {
+  /* System mode (no explicit data-theme) → light. Mirror of the block above. */
+  :root:not([data-theme]) {
+    --bg: #f6f7f9;
+    --bg2: #ffffff;
+    --bg3: #eceef1;
+    --border: #d8dbe0;
+    --border-strong: #c2c6cf;
+    --text: #1b1d21;
+    --text-muted: #5b616c;
+    --accent: #0e8a8a;
+    --accent-hover: #0b7373;
+    --ring-color: rgba(14, 138, 138, 0.40);
+    --shadow-sm: 0 1px 2px rgba(16, 18, 24, 0.10);
+    --shadow-md: 0 6px 18px rgba(16, 18, 24, 0.12);
+    --shadow-lg: 0 16px 40px rgba(16, 18, 24, 0.18);
+    --danger-text: #c62828;
+    --danger-text-hover: #b71c1c;
+    --danger-border: #e0a3a3;
+    --nsfw-border: #7c3aed;
+    --nsfw-border-glow: rgba(124, 58, 237, 0.20);
+  }
+}
+
+/* ============================================================================
+   Pico bridge
+   Vendored Pico CSS v2 (static/vendor/pico.min.css) loads BEFORE this file on
+   every page as a base layer (typography, tables, native form-control chrome,
+   the <dialog>). Two jobs here, both required for Pico to sit UNDER the app's
+   bespoke components without fighting them:
+
+   1. Neutralize Pico's layout-level globals the app never asked for:
+      - Pico scales the root font-size 100%->131% at wide viewports (applied via
+        the ZERO-specificity :where(:root); a plain :root rule wins) — pin it so
+        the app's rem-based sizing and the improve page's 100vh flex math stay
+        put.
+      - Pico forces width:100% + margin-bottom on inputs/selects/textareas and
+        submit buttons — restore intrinsic width / no margin so the bespoke
+        inline toolbars keep their layout. The app's own control rules that DO
+        want a width (e.g. #submit-btn, the vertical forms below) still win by
+        higher specificity.
+
+   2. Map the app tokens onto Pico's --pico-* variables so every Pico-styled
+      element adopts the xflux palette instead of Pico's default slate/indigo.
+      Custom-property substitution is lazy, so this single mapping also adapts
+      to the body.improve-page brand tokens further down.
+   ============================================================================ */
+:root { font-size: 100%; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea { width: auto; }
+button,
+[type="submit"],
+[type="button"],
+[type="reset"] { width: auto; margin-bottom: 0; }
+
+:root {
+  --pico-background-color: var(--bg);
+  --pico-color: var(--text);
+  --pico-muted-color: var(--text-muted);
+  --pico-h1-color: var(--text);
+  --pico-h2-color: var(--text);
+  --pico-h3-color: var(--text);
+  --pico-h4-color: var(--text);
+  --pico-h5-color: var(--text);
+  --pico-h6-color: var(--text);
+  --pico-primary: var(--accent);
+  --pico-primary-hover: var(--accent-hover);
+  --pico-primary-background: var(--accent);
+  --pico-primary-hover-background: var(--accent-hover);
+  --pico-primary-underline: var(--accent);
+  --pico-primary-inverse: var(--bg);
+  --pico-border-color: var(--border);
+  --pico-muted-border-color: var(--border);
+  --pico-card-background-color: var(--bg2);
+  --pico-card-border-color: var(--border);
+  --pico-card-sectioning-background-color: var(--bg2);
+  --pico-form-element-background-color: var(--bg3);
+  --pico-form-element-selected-background-color: var(--bg3);
+  --pico-form-element-border-color: var(--border);
+  --pico-form-element-active-background-color: var(--bg3);
+  --pico-form-element-active-border-color: var(--accent);
+  --pico-form-element-focus-color: var(--accent);
+  --pico-form-element-placeholder-color: var(--text-muted);
+  --pico-code-background-color: var(--bg3);
+  --pico-code-color: var(--text);
+  --pico-blockquote-border-color: var(--border);
+  --pico-dropdown-background-color: var(--bg2);
+  --pico-dropdown-border-color: var(--border);
+  --pico-border-radius: var(--radius);
+  --pico-box-shadow: var(--shadow-md);
+  --pico-modal-overlay-background-color: rgba(5, 6, 15, 0.6);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Global modern base ──
+   Consistent, accessible focus-visible ring on every interactive control (the
+   improve/style pages layer their own brand-purple ring on top further down),
+   plus custom range-slider track/thumb so sliders match the dark UI in both
+   WebKit (WKWebView) and Gecko. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.4rem;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -6px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition), transform var(--transition);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: var(--shadow-sm);
+}
+input[type="range"]:hover::-webkit-slider-thumb { background: var(--accent-hover); transform: scale(1.08); }
+input[type="range"]:hover::-moz-range-thumb { background: var(--accent-hover); }
+input[type="range"]:disabled { opacity: 0.4; cursor: default; }
+
+/* ── Header ── */
+#header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--bg2);
+  background: color-mix(in srgb, var(--bg2) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+/* Gallery header home link = the xFlux wordmark lockup (.xf-brand, shared with
+   the improve/style headers). It keeps role="button" for the Recents-home nav,
+   so strip Pico's [role=button] filled-block chrome (that filled accent box was
+   the "solid-blue box" reported in light mode) back to a plain inline wordmark. */
+#logo-home {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  --pico-color: inherit;
+}
+#logo-home:hover { filter: brightness(1.08); }
+
+#breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  flex: 1;
+}
+
+.tool-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  margin-left: auto;
+}
+.tool-nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  transition: color var(--transition), background var(--transition);
+}
+.tool-nav a:hover {
+  color: var(--accent-hover);
+  background: var(--bg3);
+}
+
+.crumb {
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: none;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+}
+.crumb:hover { color: var(--accent-hover); text-decoration: underline; }
+.crumb.current { color: var(--text-muted); cursor: default; pointer-events: none; }
+.crumb-sep { color: var(--text-muted); user-select: none; }
+
+/* ── Main content ── */
+#main { padding: 1.25rem; max-width: 1600px; margin: 0 auto; }
+
+/* README */
+.readme {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1.1rem 1.35rem;
+  margin-bottom: 1.25rem;
+  line-height: 1.6;
+  max-width: 800px;
+}
+.readme h1, .readme h2, .readme h3 { margin: 0.75rem 0 0.4rem; color: var(--accent); }
+.readme p { margin: 0.5rem 0; }
+.readme code { background: var(--bg3); padding: 0.1rem 0.35rem; border-radius: 3px; font-size: 0.9em; }
+.readme pre { background: var(--bg3); padding: 0.75rem; border-radius: var(--radius); overflow-x: auto; margin: 0.6rem 0; }
+.readme a { color: var(--accent); }
+.readme ul, .readme ol { padding-left: 1.5rem; margin: 0.5rem 0; }
+
+/* Dir list */
+.dir-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.dir-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition),
+              transform var(--transition), box-shadow var(--transition);
+  font-size: 0.9rem;
+}
+.dir-item:hover {
+  border-color: var(--accent);
+  background: var(--bg3);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.dir-icon { font-size: 1rem; line-height: 1; }
+
+/* Image grid */
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--thumb-size), 1fr));
+  gap: 0.75rem;
+}
+.thumb-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition),
+              box-shadow var(--transition);
+  display: flex;
+  flex-direction: column;
+}
+.thumb-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.thumb-wrap {
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--bg3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.thumb-img.loaded { opacity: 1; }
+.thumb-label {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--border);
+}
+
+.empty-msg { color: var(--text-muted); padding: 2rem 0; text-align: center; }
+
+/* The recents view toggles `hidden` on these sections. Both set an explicit
+   `display` (flex/grid), which overrides the browser's default `[hidden]`
+   rule — so restate display:none for the hidden state or they'd stay visible. */
+.dir-list[hidden], .image-grid[hidden] { display: none; }
+
+/* ── Recents (default landing view) ── */
+.recents { margin-bottom: 1.25rem; }
+.recents-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.recents-title { font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+.browse-all { color: var(--accent); font-size: 0.85rem; text-decoration: none; white-space: nowrap; }
+.browse-all:hover { color: var(--accent-hover); text-decoration: underline; }
+/* Recents renders a dense grid of SMALL thumbnails (not list rows) — a compact
+   "what did I just make" strip. Reuses the .thumb-card/.thumb-wrap/.thumb-img
+   components from the folder-browse grid (see createThumbCard() in app.js), just
+   with a smaller tile size and no visible caption (recency + prompt live in the
+   tile's title tooltip). */
+.recents-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--recents-thumb-size, 120px), 1fr));
+  gap: 0.6rem;
+}
+
+/* ── Lightbox: image-dominant detail view ──
+   .lb-panel is a vertical stack — header (title/close) / image area (flex:1,
+   takes most of the panel) / footer (metadata + actions) — NOT the old
+   image|side-panel row. The panel fills the WHOLE main pane edge-to-edge: no
+   inner border, radius, shadow or max-width/height inset (it used to float as
+   a bordered card over the backdrop, wasting the margin on chrome). The image
+   area gets the large majority of both width and height; header/footer are
+   slim, auto-height strips (with their OWN padding, so controls/metadata stay
+   readable without a pane-wide inset) that never compete with the image for
+   space. Follows the active theme (see the theme-tokens note further down) —
+   only .lb-image-wrap's own backdrop stays a neutral mid-tone for viewing
+   comfort (common in photo viewers), not the surrounding chrome. The
+   private-vault window ring (body::after gated on the html data-vault
+   attribute, layered at 1000 — see its own section below) draws ABOVE this
+   layer (100), so it stays visible around the window even with the detail
+   view filling the pane. */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lightbox[hidden] { display: none; }
+
+.lb-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+}
+
+.lb-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--bg2);
+  overflow: hidden;
+}
+
+/* Slim header: title (filename) on the left, Close on the right. */
+.lb-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.5rem 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+.lb-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.lb-close {
+  flex: none;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition), background var(--transition);
+}
+.lb-close:hover { color: var(--text); background: var(--bg3); }
+
+/* Image area: flex:1 so it claims essentially all leftover space between the
+   slim header/footer strips. min-height:0 lets it actually shrink on a short
+   viewport (a flex-item's default min-height:auto would otherwise refuse to
+   shrink below its content size and push the footer off-screen). The neutral
+   backdrop (--lb-image-backdrop, a fixed dark tone) is intentionally NOT a
+   theme token — a photo-viewer convention (Photos/Lightroom) kept regardless
+   of app theme, scoped to just this strip, not the header/footer chrome. */
+.lb-image-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  /* Deliberately no inner inset — the image stretches edge-to-edge in the
+     main pane (the header/footer strips carry their own spacing for their
+     controls, so nothing here needs a pane-wide gutter). */
+  /* Deliberately NOT a theme token — a fixed neutral dark, regardless of
+     light/dark/system, scoped to just this strip (see the .lb-nav comment
+     above and the theme-follow note below .lb-panel's own rule). */
+  background: #0a0a0c;
+}
+.lb-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Prev/next float ON TOP of .lb-image-wrap's neutral dark backdrop (the one
+   deliberately-neutral exception — see the .lb-panel comment above), so their
+   own background/text stay pinned light-on-translucent-black rather than
+   following the theme: in light mode, theme text (near-black) over a
+   translucent black backdrop would be unreadable. Everything else in the
+   panel (header/footer chrome, metadata, action buttons) DOES follow the
+   theme via --bg2/--border/--text/--text-muted below. */
+.lb-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #e7e9ee;
+  font-size: 2rem;
+  cursor: pointer;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius);
+  z-index: 2;
+  line-height: 1;
+  transition: background 0.15s;
+}
+.lb-nav:hover { background: rgba(80,120,120,0.6); }
+.lb-prev { left: 0.5rem; }
+.lb-next { right: 0.5rem; }
+
+/* Footer strip: sidecar metadata (left, wraps) + Save/Save to Photos/Move to
+   Trash actions (right, never wrap-shrunk below their own content). Scrolls
+   internally (rather than growing) if metadata is long, so the panel's own
+   height stays governed by the image area. */
+.lb-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.9rem;
+  border-top: 1px solid var(--border);
+  max-height: 32vh;
+  overflow-y: auto;
+}
+/* Provenance / "History — what was done" panel (renderLightboxMeta in
+   app.js). Was previously bare label/value text stacked straight into the
+   dialog-style .lb-footer chrome (no container of its own — read as part of
+   the modal, not a distinct element). Now boxed like every other Lightbox
+   container (.readme / .thumb-card / .dir-item / .tb-dropdown): border +
+   var(--radius) + a soft shadow + real padding. The one deliberate
+   deviation from that shared recipe is the surface colour — an EXPLICIT
+   white card (not var(--bg2), which is dark in the dark theme) per design
+   ask, so the history panel always reads as a bright "spec sheet" against
+   the surrounding chrome. Because the surface is pinned white regardless of
+   theme, the ink inside it is pinned too (--meta-ink/--meta-ink-muted/
+   --meta-chip-*, the light theme's own values) rather than var(--text)/
+   var(--text-muted), which would go near-white-on-white in dark mode. These
+   are custom properties set here and inherited by the .meta-* descendants
+   below (they are plain DOM children of this element), each with a
+   var(--text)/var(--bg3) fallback in case a .meta-* class is ever reused
+   outside this panel. */
+.lb-meta-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.3rem 1.25rem;
+  flex: 1 1 320px;
+  min-width: 0;
+  font-size: 0.8rem;
+  --meta-ink: #1b1d21;
+  --meta-ink-muted: #5b616c;
+  --meta-chip-bg: #eceef1;
+  --meta-chip-border: #d8dbe0;
+  color: var(--meta-ink-muted);
+  background: #ffffff;
+  border: 1px solid var(--meta-chip-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 0.75rem 1rem;
+}
+/* Prompt is always the first field the JS renders (see renderLightboxMeta in
+   app.js) — give it the full row width so it doesn't compete for horizontal
+   space with the compact fields (Model/Seed/Steps/...) that follow. Harmless
+   if Prompt is absent: whichever field renders first just takes the full row. */
+.lb-meta-fields > .meta-row:first-child { flex-basis: 100%; }
+/* History-panel rows that should always span the full footer width (the main
+   prompt/source line, the source photo, the ops-chips row) rather than sit in
+   the compact multi-column flow with Model/Seed/Steps/… */
+.lb-meta-fields > .meta-row-full { flex-basis: 100%; }
+.meta-row { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.meta-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--meta-ink-muted, var(--text-muted)); }
+.meta-value { color: var(--meta-ink, var(--text)); word-break: break-all; }
+/* The prompt text is the one piece of metadata worth copying (re-running,
+   sharing, editing) — override the inherited select-none so it can be
+   selected/copied. WKWebView (the desktop app's renderer) treats content as
+   unselectable by default unless -webkit-user-select is explicitly set to
+   something other than `none`, unlike ordinary browsers — the -webkit-
+   prefixed rule is load-bearing there, not just a vendor-prefix formality. */
+.meta-prompt {
+  font-style: italic;
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+}
+/* Long filesystem paths: single-line, ellipsis-truncated (full path in the
+   title tooltip) so a deep source path never blows out the footer height. */
+.meta-path { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+/* Ordered op chips (Develop's ops_applied). */
+.meta-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.meta-chip {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--meta-chip-bg, var(--bg3));
+  border: 1px solid var(--meta-chip-border, var(--border));
+  color: var(--meta-ink, var(--text));
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.meta-empty { color: var(--meta-ink-muted, var(--text-muted)); font-size: 0.8rem; margin: 0; }
+
+@media (max-width: 640px) {
+  :root { --thumb-size: 140px; --recents-thumb-size: 96px; }
+  .lb-footer { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+}
+
+
+/* ── Improve page ── */
+
+/* Belt-and-suspenders: an author `display` rule (e.g. display:flex) beats the
+   UA `[hidden] { display: none }` rule (cascade-origin, not specificity), so
+   any element the JS toggles via `el.hidden` silently fails to hide without an
+   explicit override. This single scoped rule kills that whole class of bug for
+   every current and future element on the improve page (it has bitten
+   .setting-row-body, #ai-enhance-amount-row, and .develop-overlay so far). */
+body.improve-page [hidden] {
+  display: none !important;
+}
+
+/* Fixed-height flex-column shell for the plain Improve TOOL page only (not
+   the info-page/style-page docs pages that also carry the improve-page
+   theme class — #improve-app/.improve-main are unique to improve.html, so
+   this selector excludes those). The toolbar (auto height) + viewer
+   (flex:1, shrinks) + develop bar (auto height) inside .improve-main always
+   sum to exactly this height, which is what guarantees the "Develop" button
+   is never pushed below the window fold, no matter how many toolbar rows
+   wrap — see .improve-main below. */
+body.improve-page:not(.info-page):not(.style-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+body.improve-page:not(.info-page):not(.style-page) #header {
+  flex: none;
+}
+.improve-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.improve-form {
+  flex: none;
+}
+.tb-dropdown label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.ai-enhance-mode { display: flex; gap: 1rem; flex-wrap: wrap; }
+/* See the body.improve-page [hidden] !important rule above — it already
+   covers these two field groups, so no per-id [hidden] override is needed
+   here (unlike the pre-existing #ai-enhance-amount-row pattern this
+   replaces). */
+#ai-enhance-faithful-fields, #ai-enhance-creative-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.tb-dropdown input[type="number"],
+.tb-dropdown input[type="text"],
+.tb-dropdown select {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.85rem;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.tb-dropdown input[type="number"]:hover,
+.tb-dropdown input[type="text"]:hover,
+.tb-dropdown select:hover { border-color: var(--border-strong); }
+.tb-dropdown input[type="range"] { flex: 1 1 auto; }
+.tb-dropdown output { min-width: 3.5em; color: var(--text-muted); }
+.tb-dropdown input:disabled { opacity: 0.4; }
+.hint { color: var(--text-muted); font-size: 0.8rem; }
+
+/* Develop: the hero call-to-action bar, directly under the viewer — always
+   visible (see the body/.improve-main flex-height scaffolding above). */
+.develop-bar {
+  flex: none;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+}
+#submit-btn {
+  display: block;
+  width: 100%;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.9rem 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: background var(--transition), filter var(--transition),
+              box-shadow var(--transition), transform var(--transition);
+}
+#submit-btn:hover { background: var(--accent-hover); }
+#submit-btn:active { transform: translateY(1px); }
+#submit-btn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+.status-msg { color: var(--text-muted); margin-top: 0.4rem; text-align: center; }
+.error-msg { color: var(--danger-text); margin-top: 0.4rem; text-align: center; }
+
+/* ── Improvements toolbar (horizontal split-buttons) ──
+   One split-button per develop op: a caret on the LEFT (opens/closes a
+   settings dropdown, `.tb-dropdown`) and a toggle on the RIGHT (a native
+   `<label for>` wrapping the op's `${key}-enable` checkbox — clicking it
+   flips the checkbox with zero extra JS; `.tb-item-active` reflects the
+   checked state, applied by setupSettingRow()'s setEnabled() in
+   improve.js). Wraps onto additional rows (flex-wrap) rather than clipping
+   or scrolling horizontally — see the 1280×860 desktop app window this is
+   sized for. Fully decoupled from whether the row is enabled: opening a
+   dropdown never toggles the checkbox, and toggling the checkbox never
+   opens/closes the dropdown. */
+.improve-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.tb-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.tb-item-active {
+  border-color: var(--accent);
+}
+.tb-caret {
+  flex: none;
+  /* True root cause of the persistent misalignment: .tb-caret is a real
+     <button type="button">, which Pico's vendored base (loaded before this
+     file) matches with `[type=button],[type=reset],[type=submit],button {
+     -webkit-appearance: button }`. That hands the button to the OS-native
+     control renderer in WebKit/Safari (incl. the desktop app's WKWebView) —
+     native chrome bakes in its own internal metrics that our CSS box model
+     never sees, so `display:flex; align-items:center` on the button was
+     centering against a box the native theme then nudged, while the sibling
+     `.tb-toggle` (a plain <label>, never native-styled) centered correctly.
+     `appearance: none` below hands rendering fully back to our CSS, so the
+     flexbox centering actually applies. See .tb-toggle-input's existing
+     `appearance: none` for the same reasoning already applied to the radio
+     dot. Second half of the fix: the glyph itself moved from a Unicode
+     triangle (U+25BE) — whose vertical placement within its own em-box is a
+     font-metric decision, not guaranteed centered, and was the second,
+     independent source of the visible offset — to a CSS border-triangle
+     (.tb-caret-glyph below), which has no font/baseline metrics at all: its
+     visual center is the geometric center of the 8x5px border box, so
+     `align-items:center` on this flex container now centers a shape with a
+     deterministic center, not a glyph with a font-dependent one. */
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-right: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 0 0.55rem;
+  cursor: pointer;
+}
+.tb-caret:hover { color: var(--accent-hover); background: var(--bg3); }
+.tb-caret[aria-expanded="true"] { color: var(--accent); background: var(--bg3); }
+/* Deterministic downward chevron: a border-triangle has no font baseline/
+   line-height to fight — its visual center IS its geometric box center, so
+   the flex `align-items:center` on `.tb-caret` centers it exactly. `currentColor`
+   picks up `.tb-caret`'s `color` (incl. :hover/[aria-expanded] states) with no
+   extra rules needed. */
+.tb-caret-glyph {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+}
+.tb-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  /* The ACTUAL root cause of the persistent 3px misalignment the two prior
+     caret-side fixes never touched: Pico's vendored base sets
+     `label { margin-bottom: var(--pico-spacing) }` (~6px). This label is a
+     flex child of `.tb-item` (align-items: stretch), and a stretched flex
+     item fills the container height MINUS its own margins — so the 6px
+     bottom margin left the toggle segment 6px short and, being on the
+     bottom, parked it at the chip's top, centering the dot + text 3px ABOVE
+     the caret glyph (which sits dead-center on the full-height chip). Reset
+     the inherited margin so the label stretches to the chip's full height
+     and its content shares the caret's midline. */
+  margin: 0;
+}
+.tb-toggle:hover { color: var(--accent-hover); }
+/* The real checkbox stays in the DOM (focusable, keyboard-toggleable, and
+   what setupSettingRow()/buildSpec() read) but is visually a small dot
+   rather than a native checkbox, so the split-button reads as one control. */
+.tb-toggle-input {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: 0;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--border);
+  cursor: pointer;
+}
+.tb-toggle-input:checked { background: var(--accent); }
+.tb-item-active .tb-toggle { color: var(--accent); }
+.tb-item-static {
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.85rem;
+}
+.tb-static-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  /* Same Pico `label { margin-bottom }` trap as .tb-toggle: this is a <label>
+     flex child of .tb-item-static (align-items: center), so its 6px bottom
+     margin shifted the "Quality" caption up off the select's midline. Reset. */
+  margin: 0;
+}
+.tb-item-static select {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
+  transition: border-color var(--transition);
+  /* Pico gives form controls a bottom margin too; reset so the select shares
+     the "Quality" label's midline inside the align-items:center static chip. */
+  margin: 0;
+}
+.tb-item-static select:hover { border-color: var(--border-strong); }
+
+/* "Reset to defaults" — a page-level action sharing the toolbar with the op
+   pills, not a seventh op. `margin-left: auto` parks it at the far end of its
+   row and `align-self: center` keeps it visibly shorter than the stretched
+   `.tb-item` chips, so the difference in kind reads at a glance. The rest of
+   the margin shorthand also clears Pico's `button { margin-bottom }` — the
+   same inherited-margin trap documented on `.tb-toggle` above.
+
+   `appearance: none` is load-bearing, not cosmetic: Pico's vendored base
+   (loaded first) sets `-webkit-appearance: button` on every <button>, handing
+   this to WebKit's native control renderer — which bakes in its own metrics
+   and ignores the padding/border/background below. Exactly the bug documented
+   at length on `.tb-caret`.
+
+   No `display` declaration here on purpose: an author `display` rule beats the
+   UA `[hidden] { display: none }` rule (cascade origin, not specificity), and
+   that trap is what the global `body.improve-page [hidden]` !important rule
+   near the top of the Improve section exists to catch. Nothing sets
+   `hidden` on this button today; leaving `display` alone keeps it that way. */
+#reset-defaults-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  align-self: center;
+  margin: 0 0 0 auto;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+#reset-defaults-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+  background: var(--bg2);
+}
+
+/* The settings dropdown: position:fixed (NOT absolute) so it can never be
+   clipped by any ancestor's overflow:hidden (.improve-toolbar itself
+   scrolls its own overflow) — improve.js's positionDropdown() sets
+   left/top in JS, clamped to the viewport, every time it opens. An author
+   `display` rule beats the UA `[hidden] { display: none }` rule (cascade
+   origin, not specificity), so an explicit override is required here too —
+   same trap as .develop-overlay/the old .setting-row-body (see the global
+   body.improve-page [hidden] rule above, which already covers this; the
+   rule below is belt-and-suspenders, matching that rule's own convention). */
+.tb-dropdown {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 0.95rem 1.05rem;
+}
+.tb-dropdown[hidden] {
+  display: none;
+}
+
+/* Lens upgrade's "Apply tuned defaults" is a normal dropdown action now, not
+   the page's hero button. */
+.upgrade-lens-btn {
+  align-self: flex-start;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+.upgrade-lens-btn:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--bg2); }
+
+/* ── Zoom/pan compare viewer (the page centerpiece, between the
+   improvements toolbar and the Develop bar). Flexes to fill whatever
+   height remains in .improve-main (see the flex-column scaffolding at the
+   top of this file) rather than a fixed vh height, so it shrinks instead
+   of pushing the Develop bar below the window fold. ── */
+.viewer {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.viewer-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+.viewer-toolbar button {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  line-height: 1.2;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+.viewer-toolbar button:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--bg3); }
+.viewer-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+.viewer-toolbar button:disabled:hover { border-color: var(--border); color: var(--text-muted); }
+.zoom-level {
+  min-width: 3.5em;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+/* Crop aspect-ratio constraint select, next to "Crop to view". */
+.crop-aspect-ratio-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  /* Same Pico margin trap as the develop-toolbar fix (see .tb-toggle):
+     Pico's vendored base gives `label` an asymmetric margin-bottom. This
+     label is a flex child of `.viewer-toolbar` (align-items: center), so
+     that bottom-only margin inflates its margin box and shifts the whole
+     label (text + select) UP relative to the plain <button> siblings,
+     which carry no such margin. Reset to restore a shared midline. */
+  margin: 0;
+}
+.crop-aspect-ratio-label select {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
+  transition: border-color var(--transition);
+  /* Pico's vendored base also gives `select` its own asymmetric default
+     margin (measured: margin-top 4px, margin-bottom 16px). As a flex child
+     of this label (align-items: center), that margin box inflated the
+     label's own height and pushed the select's visible border-box up
+     within it — the second, independent layer of the same bug. Reset. */
+  margin: 0;
+}
+.crop-aspect-ratio-label select:hover { border-color: var(--border-strong); }
+/* Staged-crop indicator: replaces the old manual Crop panel's readout —
+   shown only after "Crop to view" stages a crop (see updateCropStagedIndicator()
+   in improve.js); [hidden] is handled by the global body.improve-page
+   [hidden] override above. */
+.crop-staged-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.6rem;
+}
+.crop-staged-indicator button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.crop-staged-indicator button:hover { color: var(--accent-hover); }
+.viewer-hint {
+  margin-left: auto;
+}
+
+/* Save As: a small anchored popover (NOT a full-screen modal), positioned
+   relative to its own wrapper so it hangs directly below the button. */
+.save-as-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.save-as-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 7rem;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 0.35rem;
+  gap: 0.15rem;
+}
+.save-as-format {
+  background: none;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.save-as-format:hover { background: var(--bg3); color: var(--accent-hover); }
+.save-as-folder-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition);
+}
+.save-as-folder-btn:hover { background: var(--bg3); color: var(--accent-hover); }
+.save-as-divider {
+  height: 1px;
+  margin: 0.15rem 0.2rem;
+  background: var(--border);
+}
+.viewer-panes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 1rem;
+}
+.viewer-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.viewer-pane h3 { flex: none; color: var(--accent); font-size: 0.85rem; margin-bottom: 0.5rem; }
+.viewer-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow: hidden;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+  touch-action: none;
+  /* Visible delimiter for the drag-to-pan surface (see improve.js
+     setupViewerDragPan(), wired on #before-frame/#after-frame): an inset
+     accent ring drawn via `outline`, not `border`, so it never affects the
+     box model (no layout shift, no extra inset for the object-fit:contain
+     image) and doesn't collide with the border-color-driven drop/dashed
+     states below (#before-frame:not(.has-image), .drop-active). */
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.viewer-frame.viewer-frame-dragging { cursor: grabbing; }
+
+/* Before pane doubles as the drop/paste target (click-to-upload was removed
+   in favour of the toolbar's #upload-btn — see improve.js). */
+#before-frame:not(.has-image) { border-style: dashed; }
+#before-frame.has-image.viewer-frame-dragging { cursor: grabbing; }
+#before-frame.drop-active {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--bg2);
+  box-shadow: 0 0 0 3px rgba(139, 60, 240, 0.2);
+}
+.before-frame-hint small { color: inherit; opacity: 0.75; }
+
+.viewer-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  user-select: none;
+  pointer-events: none;
+}
+.viewer-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+@media (max-width: 640px) {
+  .viewer-panes { grid-template-columns: 1fr; }
+}
+
+/* ── Develop overlay (Grok-style progress) ──
+   Shown inside #after-frame while a develop job is queued/running. Sits on
+   top of #after-img / #after-placeholder in document order (no z-index
+   trickery needed for that), with an explicit z-index below for safety
+   against any future stacking-context changes on its siblings. The ring's
+   conic-gradient is set inline by improve.js each animation frame -- the
+   percentage it encodes is a client-side ESTIMATE (see improve.js), not a
+   real backend measurement. */
+.develop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* This author `display` rule beats the UA `[hidden] { display: none }` rule
+   (same cascade-origin issue as .setting-row-body / #ai-enhance-amount-row), so
+   an explicit override is required — without it, setting `hidden = true` in JS
+   never actually hides the overlay and it stays stuck on "Done". */
+.develop-overlay[hidden] {
+  display: none;
+}
+.develop-overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55) saturate(1.1);
+  transform: scale(1.12);
+  transition: filter 0.4s ease;
+}
+/* Once the deterministic interim result is available (see
+   swapDevelopOverlayToInterim() in improve.js), the backdrop swaps from the
+   original upload to the interim PNG with a much lighter blur -- letting the
+   user see their crop/white-balance/dehaze result immediately while the AI
+   phase (removal/enhance) is still running, rather than staring at a heavily
+   blurred original the whole time. */
+.develop-overlay-backdrop.interim {
+  filter: blur(6px) brightness(0.75) saturate(1.1);
+}
+.develop-overlay::after {
+  /* Dim scrim over the blurred backdrop (or bare background if there is no
+     backdrop image), so the ring and percentage stay legible either way. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 15, 0.45);
+}
+.develop-overlay-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.develop-overlay-ring {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s linear;
+  /* background (a conic-gradient pie in the xFlux blue/purple/magenta
+     gradient) is set inline by improve.js's setOverlayPercent(). */
+}
+.develop-overlay-ring-hole {
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.develop-overlay-percent {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.develop-overlay-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+/* Live elapsed clock (M:SS) — proves the job is alive during a long silent
+   model load, when the ring's percentage is otherwise nearly static. */
+.develop-overlay-elapsed {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Current stage's own elapsed time, e.g. "Loading model · 0:18". */
+.develop-overlay-stage-elapsed {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Compact one-line summary of completed stages + their durations; scrolls
+   rather than wrapping if it grows long. */
+.develop-overlay-stage-summary {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  max-width: 240px;
+  white-space: nowrap;
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* ── xFlux brand theme (scoped to the /improve page only) ──
+   Everything below only applies when <body class="improve-page"> is present,
+   so the gallery page (index.html) keeps its existing look untouched. */
+body.improve-page {
+  /* Brand gradient stops (--xf-blue/purple/magenta/--xf-gradient) live at :root
+     now — shared with the gallery header wordmark. */
+
+  /* Dark brand palette (base + system-dark). */
+  --bg: #0a0b14;
+  --bg2: #12131f;
+  --bg3: #1a1c2b;
+  --border: #272a3d;
+  --border-strong: #3a3e58;
+  --text: #eceefb;
+  --text-muted: #8d90ab;
+  --accent: #9a5bf5;
+  --accent-hover: #b57bff;
+}
+
+/* Light brand palette for the improve/style/settings/info pages: a soft
+   violet-tinted white canvas keeps the blue→purple→magenta identity while
+   staying legible. Accent is a deep brand violet so white button text and the
+   focus ring keep contrast. Applied explicitly and (below) for system-light. */
+:root[data-theme="light"] body.improve-page {
+  --bg: #f7f6fc;
+  --bg2: #ffffff;
+  --bg3: #f0eef8;
+  --border: #ded9ee;
+  --border-strong: #c8c0e2;
+  --text: #191527;
+  --text-muted: #605a78;   /* ~5.3:1 on #f7f6fc */
+  --accent: #7b3fe4;
+  --accent-hover: #6a2fd0;
+}
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) body.improve-page {
+    --bg: #f7f6fc;
+    --bg2: #ffffff;
+    --bg3: #f0eef8;
+    --border: #ded9ee;
+    --border-strong: #c8c0e2;
+    --text: #191527;
+    --text-muted: #605a78;
+    --accent: #7b3fe4;
+    --accent-hover: #6a2fd0;
+  }
+}
+
+/* Header / brand lockup. Un-scoped (not gated behind .improve-page) so every
+   page that uses .xf-header — including the gallery (index.html) and
+   generate.html, which don't carry the improve-page body class — gets the
+   identical flex row + right-aligned nav. This is the one shared header
+   structure/CSS class for the whole app; do not add per-page overrides here. */
+.xf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.xf-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.xf-mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.xf-titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+.xf-wordmark {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: var(--xf-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  white-space: nowrap;
+}
+.xf-section-label {
+  margin-left: 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  -webkit-text-fill-color: var(--text-muted);
+  background: none;
+}
+.xf-tagline {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .xf-tagline { display: none; }
+}
+
+/* Brand-as-home link — on the tool pages the wordmark lockup links back to the
+   Home launcher ("/"). Reset the anchor so it looks identical to the plain
+   .xf-brand div used on Home/Gallery, just clickable. */
+a.xf-brand {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm, 7px);
+}
+a.xf-brand:hover { text-decoration: none; }
+a.xf-brand:hover .xf-wordmark { filter: brightness(1.1); }
+a.xf-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------
+   Home tool launcher (home.html) — the landing page.
+   A responsive grid of tool tiles. Uses the shared design tokens so it tracks
+   light/dark/system automatically; no per-page colour overrides.
+   --------------------------------------------------------------------------- */
+.home-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+.home-hero {
+  text-align: center;
+  margin: 1rem 0 2rem;
+}
+.home-title {
+  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+  background: var(--xf-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.home-subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin: 0;
+}
+.home-group-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 1.4rem 0 0.7rem;
+}
+.tool-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.tool-tiles-secondary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Degrade gracefully as the (resizable) desktop app window narrows, rather
+   than squeezing 4 fixed columns into too little space. */
+@media (max-width: 900px) {
+  .tool-tiles,
+  .tool-tiles-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .tool-tiles,
+  .tool-tiles-secondary {
+    grid-template-columns: 1fr;
+  }
+}
+.tool-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+  background: var(--bg2, rgba(127, 127, 127, 0.06));
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.22));
+  border-radius: var(--radius-lg, 14px);
+  text-decoration: none;
+  color: var(--text);
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.tool-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.14);
+  text-decoration: none;
+}
+.tool-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tile-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.tile-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.tile-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.tile-compact { padding: 0.9rem 1rem; }
+.tile-compact .tile-icon { font-size: 1.35rem; }
+/* Gallery tile — the one prominent gradient-edged tile, since it is the
+   secondary landing surface the launcher replaced. */
+.tile-gallery {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--bg2, #16171c), var(--bg2, #16171c)) padding-box,
+    var(--xf-gradient) border-box;
+  border: 1px solid transparent;
+}
+.tile-gallery:hover { box-shadow: 0 6px 26px rgba(139, 60, 240, 0.28); }
+
+/* Develop: the one gradient hero action on the page. */
+.improve-page #submit-btn {
+  background: var(--xf-gradient);
+  color: #fff;
+  border: none;
+  box-shadow: 0 4px 20px rgba(139, 60, 240, 0.4);
+  transition: filter 0.15s, box-shadow 0.15s;
+}
+.improve-page #submit-btn:hover {
+  background: var(--xf-gradient);
+  filter: brightness(1.12);
+  box-shadow: 0 4px 26px rgba(226, 75, 242, 0.5);
+}
+.improve-page #submit-btn:disabled {
+  filter: grayscale(0.4) brightness(0.8);
+  box-shadow: none;
+}
+
+/* Focus + form-control accents */
+.improve-page input:focus-visible,
+.improve-page select:focus-visible,
+.improve-page textarea:focus-visible,
+.improve-page button:focus-visible,
+.improve-page summary:focus-visible,
+.improve-page [tabindex]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(139, 60, 240, 0.45);
+}
+.improve-page input[type="range"],
+.improve-page input[type="checkbox"],
+.improve-page input[type="radio"] {
+  accent-color: var(--accent);
+}
+.improve-page #before-frame.drop-active {
+  border-color: var(--xf-purple);
+  box-shadow: 0 0 0 3px rgba(139, 60, 240, 0.2);
+}
+
+/* ── Apply Style page ──
+   <body class="improve-page style-page"> reuses ALL of the .improve-page
+   rules above (theme variables, header layout, the global `[hidden]`
+   override, #submit-btn's gradient, focus rings, input accents, and the
+   drop-active state) — nothing above needed to change. Everything below is
+   new: the template gallery/cards and the template-builder <dialog>. */
+
+.style-main {
+  padding: 1.25rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.style-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.selected-template-summary {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.selected-template-summary.has-selection {
+  color: var(--text);
+}
+.advanced-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+}
+.advanced-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.advanced-details label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  margin-top: 0.6rem;
+}
+.advanced-details input,
+.advanced-details textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  transition: border-color var(--transition);
+}
+.advanced-details input:hover,
+.advanced-details textarea:hover { border-color: var(--border-strong); }
+
+/* Template gallery */
+.template-gallery {
+  max-width: 1400px;
+  margin: 0 auto 1.5rem;
+}
+.template-gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.template-gallery-head h2 {
+  font-size: 1rem;
+  color: var(--text);
+}
+#new-template-btn {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+#new-template-btn:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--bg3); }
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+.template-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg2);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--transition), transform var(--transition),
+              box-shadow var(--transition);
+}
+.template-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.template-card.selected {
+  border-color: var(--xf-purple, var(--accent));
+  box-shadow: 0 0 0 3px rgba(139, 60, 240, 0.2);
+}
+.template-card:focus-visible {
+  outline: 2px solid var(--xf-purple, var(--accent));
+  outline-offset: 2px;
+}
+.template-card-thumb {
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  color: var(--text-muted);
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.template-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.template-card-body {
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+}
+.template-card-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.template-card-description {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+.template-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.template-card-tag {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  background: var(--bg3);
+  border-radius: 3px;
+  padding: 0.1rem 0.4rem;
+}
+.template-card-badge {
+  align-self: flex-start;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.05rem 0.35rem;
+}
+.template-card-actions {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0 0.7rem 0.6rem;
+}
+.template-card-actions button {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.55rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+.template-card-actions button:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--bg3); }
+
+/* Template Builder dialog */
+.template-builder-dialog {
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 1.5rem;
+  width: min(560px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.template-builder-dialog::backdrop {
+  background: rgba(5, 6, 15, 0.6);
+}
+.template-builder-dialog[open] {
+  display: block;
+}
+.template-builder-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.template-builder-form h2 {
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+}
+.template-builder-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+.template-builder-form input,
+.template-builder-form select,
+.template-builder-form textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  transition: border-color var(--transition);
+}
+.template-builder-form input:hover,
+.template-builder-form select:hover,
+.template-builder-form textarea:hover { border-color: var(--border-strong); }
+.template-builder-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.template-builder-actions-spacer {
+  flex: 1;
+}
+.template-builder-actions button {
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter var(--transition), border-color var(--transition),
+              background var(--transition), color var(--transition);
+}
+#template-builder-save {
+  background: var(--xf-gradient, var(--accent));
+  color: #fff;
+  border: none;
+  box-shadow: var(--shadow-sm);
+}
+#template-builder-save:hover { filter: brightness(1.1); }
+#template-builder-cancel {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+#template-builder-cancel:hover { border-color: var(--border-strong); }
+#template-builder-delete {
+  background: none;
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+}
+#template-builder-delete:hover { background: rgba(200, 60, 60, 0.15); }
+
+@media (max-width: 640px) {
+  .template-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+
+/* ── Info pages (Credits / Help) ──
+   <body class="improve-page info-page"> reuses the .improve-page theme
+   (variables, header layout, the global [hidden] override, focus rings) —
+   everything below is new: a simple prose layout, no forms/viewer needed. */
+.info-main {
+  padding: 1.5rem 1.25rem 3rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.info-section h1 {
+  font-size: 1.4rem;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+}
+.info-version {
+  color: var(--text-muted);
+  margin-bottom: 1.5rem;
+}
+.info-version strong { color: var(--accent); }
+.info-block {
+  margin-bottom: 1.5rem;
+}
+.info-block h2 {
+  font-size: 0.95rem;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+.info-block p {
+  line-height: 1.6;
+  color: var(--text);
+}
+.info-list {
+  list-style: disc;
+  padding-left: 1.4rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+.info-list code {
+  background: var(--bg3);
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+
+/* ── Settings page ──
+   <body class="improve-page info-page"> — reuses the Info-pages layout
+   above (.info-main/.info-block/etc.) for the page shell; everything below
+   is new: toggle rows, the idle-minutes field, the status grid, and the
+   warm/free action buttons. */
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  margin-bottom: 0.35rem;
+}
+.settings-help {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin-bottom: 1rem;
+}
+.settings-help code {
+  background: var(--bg3);
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+}
+.settings-field-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.settings-field-row input[type="number"] {
+  width: 4.5rem;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.45rem;
+  font-size: 0.85rem;
+  transition: border-color var(--transition);
+}
+.settings-field-row input[type="number"]:hover { border-color: var(--border-strong); }
+.settings-status-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+.settings-status-grid dt {
+  color: var(--text-muted);
+}
+.settings-status-grid dd {
+  color: var(--text);
+}
+.settings-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+/* :not(.btn-danger) so "Free memory now" keeps its red destructive-action
+   styling (.btn-danger, defined above) instead of this rule's higher
+   specificity (class + type vs. a single class) silently overriding it. */
+.settings-actions button:not(.btn-danger) {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+.settings-actions button:not(.btn-danger):hover { border-color: var(--accent); color: var(--accent-hover); background: var(--bg3); }
+.settings-actions button:not(.btn-danger):disabled { opacity: 0.5; cursor: default; }
+.settings-error {
+  color: var(--danger-text);
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+/* ── Private vault ──
+   Its own Settings section (previously a subtle link buried inside "Output
+   location", which the maintainer kept missing). #vault-reveal-row reuses
+   the .settings-actions button styling so "Unlock…" reads as a first-class
+   control alongside "Warm now" / "Free memory now" in the Status section.
+   Once unlocked it collapses to a discreet "🔒 Private" indicator + Lock
+   button — the vault stays low-key in USE, but is easy to FIND. */
+.vault-indicator {
+  color: var(--text);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+/* ── Private-vault (NSFW) window ring ──
+   Why: While the vault is unlocked the app is writing into the private space
+        and showing its contents. That is a MODE, and a mode you can forget you
+        are in — so the whole window gets an unmistakable purple ring. Ambient
+        and always-on beats a small indicator you have to go looking for.
+   What: A fixed, inset ring drawn on body::after (no extra DOM, nothing to
+        keep in sync). Gated on <html data-vault="unlocked">, which theme.js
+        sets from GET /v1/settings' vault_unlocked on every page, and which
+        settings.js re-applies the instant you unlock/lock (see
+        window.xfluxApplyVaultBorder). Locked = attribute absent = no rule
+        matches = no ring, so the default costs nothing.
+        pointer-events:none keeps it purely decorative — it never eats a click.
+        z-index sits above the app's highest layer (the lightbox, 100) so the
+        signal survives a fullscreen image view. A native <dialog> renders in
+        the top layer and will float over it; that is fine — the dialog is
+        transient and the ring returns the moment it closes.
+   Test: tests/test_serve_vault_border.py pins the token, the gating selector
+        and the cross-page JS wiring. */
+:root[data-vault="unlocked"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+  border: 3px solid var(--nsfw-border);
+  /* Inner feathering so the ring reads as deliberate chrome rather than a
+     stray 3px outline butted against the viewport edge. */
+  box-shadow: inset 0 0 0 1px var(--nsfw-border-glow),
+              inset 0 0 14px 2px var(--nsfw-border-glow);
+}
+
+/* Print: the ring is screen chrome (and would waste ink on every page edge). */
+@media print {
+  :root[data-vault="unlocked"] body::after { display: none; }
+}
+
+/* ── Destructive actions (delete / clear) ──
+   Mirrors #template-builder-delete's red/warning palette so every
+   destructive control in the app reads consistently. Items always move to
+   the OS Trash (send2trash) — never a permanent delete — but the styling
+   still needs to read as "careful, this removes something". */
+.btn-danger {
+  background: none;
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-danger:hover {
+  background: rgba(200, 60, 60, 0.15);
+  color: var(--danger-text-hover);
+}
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Save / Save to Photos / Move to Trash — the lightbox footer's action group
+   (.lb-actions, right side of the footer strip, flex:none so it never
+   wrap-shrinks below its own content). Buttons sit side-by-side now (the old
+   vertical stack with border-bottom/border-top dividers assumed a narrow
+   260px side-panel column, which no longer exists) — mirrors .viewer-toolbar
+   button's look (Improve page toolbar) so Save reads consistently across
+   both pages. "Save to Photos" is desktop-only (see app.js's
+   hasNativePhotosApi()); the explicit [hidden] override below follows the
+   same belt-and-suspenders precedent as #clear-folder-btn[hidden] just below
+   — see the "Lightbox [hidden] CSS trap" note in project memory: an author
+   `display` rule can beat the UA `[hidden] { display: none }` rule, so
+   anything JS toggles via `el.hidden` gets an explicit override here. */
+.lb-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+  flex-wrap: wrap;
+}
+.lb-save-row,
+.lb-openin-row {
+  display: flex;
+  gap: 0.4rem;
+}
+.lb-save-row button,
+.lb-openin-row button {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.8rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition),
+              background var(--transition);
+}
+.lb-save-row button:hover,
+.lb-openin-row button:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--bg3); }
+.lb-save-row button:disabled,
+.lb-openin-row button:disabled { opacity: 0.5; cursor: default; }
+#lb-save-photos-btn[hidden] { display: none; }
+
+/* Trash button — plain inline .btn-danger now (no longer full-width; that
+   sizing assumed the old vertical side-panel column). */
+.lb-delete-row { display: flex; }
+
+/* "Clear folder" button next to the breadcrumb bar. */
+#clear-folder-btn {
+  margin-left: 0.5rem;
+  white-space: nowrap;
+}
+#clear-folder-btn[hidden] { display: none; }
+
+/* ---------------------------------------------------------------------------
+   Infographic page (/infographic)
+   ---------------------------------------------------------------------------
+   Reuses the info-page/settings shell (.info-main, .info-block,
+   .settings-field-row, .settings-actions, .settings-help, .settings-error) plus
+   the global body.improve-page [hidden] override. Rules below only add the
+   prompt textarea, the result container, and the rendered-output typography. */
+
+.ig-field-column {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ig-field-column textarea#ig-prompt {
+  width: 100%;
+  min-height: 4.5rem;
+  resize: vertical;
+  font: inherit;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: inherit;
+  transition: border-color var(--transition);
+}
+.ig-field-column textarea#ig-prompt:hover { border-color: var(--border-strong); }
+
+.ig-result {
+  margin-top: 1rem;
+}
+.ig-result-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+.ig-output {
+  overflow-x: auto;
+}
+
+/* Rasterised / vector outputs scale to the container width. */
+.ig-output .ig-png,
+.ig-output .ig-svg svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Raw source fallback (mermaid render failure). */
+.ig-source {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--bg3);
+  overflow-x: auto;
+}
+
+/* Rendered-markdown typography. */
+.ig-markdown h1 { font-size: 1.6rem; margin: 0.6rem 0; }
+.ig-markdown h2 { font-size: 1.3rem; margin: 0.8rem 0 0.4rem; }
+.ig-markdown h3 { font-size: 1.1rem; margin: 0.7rem 0 0.3rem; }
+.ig-markdown p { margin: 0.5rem 0; line-height: 1.55; }
+.ig-markdown ul,
+.ig-markdown ol { margin: 0.4rem 0 0.4rem 1.4rem; }
+.ig-markdown li { margin: 0.2rem 0; }
+.ig-markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--bg3);
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+}
+.ig-markdown table {
+  border-collapse: collapse;
+  margin: 0.6rem 0;
+  width: 100%;
+}
+.ig-markdown th,
+.ig-markdown td {
+  border: 1px solid var(--border, #3a3a3a);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+}
+.ig-markdown th { background: var(--bg3); }
+
+/* ===========================================================================
+   Develop progress overlay — pinned DARK in BOTH themes
+   ---------------------------------------------------------------------------
+   The develop "clock" overlay sits over a blurred, dimmed in-progress photo
+   and reads best on neutral dark chrome regardless of the page theme — a
+   DELIBERATE exception to the light palette. Redefining the surface/text
+   tokens ON this container makes every descendant (the ring-hole + percent,
+   labels) inherit dark values — no per-child overrides needed.
+
+   NOTE: the gallery lightbox (.lb-panel) used to share this pinned-dark
+   block too, but per product decision it now FOLLOWS the active theme (light
+   in light mode, dark in dark mode) like the rest of the app — it reads its
+   --bg2/--bg3/--border/--text/--text-muted straight from :root, with no
+   override here. Only .lb-image-wrap's own backdrop (see its rule above)
+   stays a fixed neutral dark, matching the photo-viewer convention of a
+   neutral viewing surface immediately behind the image — the surrounding
+   header/footer chrome, metadata text, and action buttons all follow the
+   theme. Keep this split if either component changes: .develop-overlay stays
+   pinned, .lb-panel does not. */
+.develop-overlay {
+  --bg2: #16171c;
+  --bg3: #1e2027;
+  --border: #2b2e37;
+  --border-strong: #3a3e4a;
+  --text: #e7e9ee;
+  --text-muted: #b9bdc7;   /* brightened muted for legibility over the scrim */
+}
+
+/* ===========================================================================
+   Theme controls — header toggle (all pages) + segmented control (Settings)
+   ---------------------------------------------------------------------------
+   Wired by static/theme.js. NOTE ([hidden] trap): these controls are never
+   toggled via the `hidden` attribute — their state is swapped via textContent/
+   aria-pressed — so no author `display` rule can defeat `[hidden]` here. */
+
+/* Compact pill button that cycles System → Light → Dark. Fits both the gallery
+   tool-nav and the xf-header page-nav. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition),
+              background var(--transition);
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--border-strong); }
+.theme-toggle svg { width: 15px; height: 15px; flex: none; }
+.theme-toggle-label { letter-spacing: 0.01em; }
+@media (max-width: 520px) {
+  /* Keep just the icon on narrow headers. */
+  .theme-toggle-label { display: none; }
+}
+
+/* Authoritative selector on the Settings page. */
+.theme-segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg3);
+}
+.theme-segmented button {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.theme-segmented button + button { border-left: 1px solid var(--border); }
+.theme-segmented button:hover:not([aria-pressed="true"]) {
+  color: var(--text);
+  background: var(--bg2);
+}
+.theme-segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  /* --bg flips with the theme (dark in dark, light in light) and the accent
+     flips the opposite way, so this stays a high-contrast label on the accent. */
+  color: var(--bg);
+}
+
+/* ---------------------------------------------------------------------------
+   Video page (/video) — Generate | Extend tabs
+   ---------------------------------------------------------------------------
+   The unified Video page hosts two tools behind a segmented tab control:
+   Generate (cloud text-to-video) and Extend (video-extend, folded in from the
+   old /video-extend page). The tab control mirrors .theme-segmented; the two
+   panels are plain divs toggled via the `hidden` attribute (covered by the
+   global body.improve-page [hidden] !important rule — no per-panel override
+   needed). Rules below add the tab control plus the dropzone and result frame
+   (still prefixed .ve-* since they originated on the Extend side) that host the
+   overlay/result <video>. */
+
+/* Generate | Extend segmented control — same shape as .theme-segmented, sized
+   for a content-area tab strip and spaced off the following panel. */
+.video-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg3);
+  margin-bottom: 1.25rem;
+}
+.video-tab {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.video-tab + .video-tab { border-left: 1px solid var(--border); }
+.video-tab:hover:not([aria-selected="true"]) {
+  color: var(--text);
+  background: var(--bg2);
+}
+.video-tab[aria-selected="true"] {
+  background: var(--accent);
+  /* --bg flips with the theme; the accent flips the other way, keeping a
+     high-contrast label on the accent in both themes (see .theme-segmented). */
+  color: var(--bg);
+}
+
+.ve-dropzone {
+  position: relative;
+  min-height: 200px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  transition: border-color var(--transition), background var(--transition),
+              box-shadow var(--transition);
+}
+/* Once a video is loaded the dropzone hosts a real <video> preview rather
+   than dashed-border empty space, so the border reads as a normal frame. */
+.ve-dropzone.has-video {
+  border-style: solid;
+}
+.ve-dropzone.drop-active {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--bg2);
+  box-shadow: 0 0 0 3px rgba(139, 60, 240, 0.2);
+}
+.ve-source-preview {
+  max-width: 100%;
+  max-height: 360px;
+  display: block;
+  border-radius: var(--radius-sm);
+}
+.ve-dropzone-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Result frame: hosts the result <video>, the empty-state placeholder
+   (reuses .viewer-placeholder — absolute inset, centered, muted text), and
+   the .develop-overlay progress ring on top while a job is in flight. */
+.ve-result-frame {
+  position: relative;
+  min-height: 200px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.ve-result-frame.has-result {
+  border-style: solid;
+}
+.ve-result-video {
+  width: 100%;
+  max-height: 480px;
+  display: block;
+}

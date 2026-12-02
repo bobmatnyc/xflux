@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>xFlux &middot; Apply Style</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    /* No-flash theme: apply the saved preference before first paint.
+       static/theme.js drives the interactive controls + persistence. */
+    (function () {
+      try {
+        var p = localStorage.getItem('xflux-theme');
+        if (p === 'light' || p === 'dark') document.documentElement.setAttribute('data-theme', p);
+        else document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<!--
+  body carries BOTH "improve-page" (reuses the Improve page's shared xFlux
+  tool-page theme: CSS variables, header layout, the global `[hidden]`
+  override, #submit-btn's gradient, focus rings, and the drop-active state --
+  see style.css's "Apply Style page" section for why this is a deliberate
+  class-sharing rather than a duplicated theme block) and "style-page" (its
+  own scope for template-gallery/dialog rules new to this page).
+-->
+<body class="improve-page style-page">
+  <header id="header" class="xf-header">
+    <a class="xf-brand" href="/" title="Home">
+      <svg class="xf-mark" viewBox="0 0 64 64" role="img" aria-label="xFlux" focusable="false">
+        <defs>
+          <linearGradient id="xfg-header" x1="6" y1="10" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#2f6bff"/><stop offset=".5" stop-color="#8b3cf0"/><stop offset="1" stop-color="#e24bf2"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#xfg-header)" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M11 13 L37 51"/><path d="M11 51 L37 13"/>
+        </g>
+        <g fill="url(#xfg-header)">
+          <rect x="41" y="10.5" width="13" height="5" rx="2.5"/><rect x="44" y="20" width="10" height="5" rx="2.5"/>
+          <rect x="47" y="29.5" width="7" height="5" rx="2.5"/><rect x="43" y="39" width="11" height="5" rx="2.5"/>
+          <rect x="46" y="48.5" width="8" height="5" rx="2.5"/>
+        </g>
+      </svg>
+      <div class="xf-titles">
+        <span class="xf-wordmark">xFlux<span class="xf-section-label">Apply Style</span></span>
+        <span class="xf-tagline">Generate locally. Create freely.</span>
+      </div>
+    </a>
+    <nav aria-label="page nav">
+      <a class="crumb" href="/gallery">&larr; Gallery</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/generate">Generate</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/improve">Improve</a>
+      <span class="crumb-sep">&middot;</span>
+      <span class="crumb current" aria-current="page">Apply Style</span>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/infographic">Infographic</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/video">Video</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/settings">Settings</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/help">Help</a>
+      <span class="crumb-sep">&middot;</span>
+      <a class="crumb" href="/credits">Credits</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme"></button>
+    </nav>
+  </header>
+
+  <main id="style-app" class="style-main">
+    <section id="template-gallery" class="template-gallery" aria-label="Style templates">
+      <div class="template-gallery-head">
+        <h2>Choose a style</h2>
+        <button type="button" id="new-template-btn">+ New template</button>
+      </div>
+      <div
+        id="template-grid"
+        class="template-grid"
+        role="radiogroup"
+        aria-label="Available style templates"
+      ></div>
+      <p id="template-gallery-empty" class="hint" hidden>No style templates found.</p>
+      <p id="template-gallery-error" class="error-msg" role="alert" hidden></p>
+    </section>
+
+    <section id="compare-viewer" class="viewer">
+      <div class="viewer-toolbar">
+        <button type="button" id="zoom-out-btn" title="Zoom out">&minus;</button>
+        <button type="button" id="zoom-in-btn" title="Zoom in">+</button>
+        <button type="button" id="zoom-fit-btn" title="Fit to frame">Fit</button>
+        <button type="button" id="zoom-100-btn" title="Actual pixels (100%)">1:1</button>
+        <span id="zoom-level" class="zoom-level">100%</span>
+        <button type="button" id="upload-btn" title="Upload photo" aria-label="Upload a photo to stylize">&#8593; Upload</button>
+        <button type="button" id="save-result-btn" title="Save result" disabled>&#8681; Save</button>
+        <span class="save-as-wrap">
+          <button
+            type="button"
+            id="save-as-btn"
+            title="Save as…"
+            aria-label="Save result as a chosen format"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="save-as-menu"
+            disabled
+          >Save As &#9662;</button>
+          <div id="save-as-menu" class="save-as-menu" role="menu" aria-label="Save as format" hidden>
+            <button
+              type="button"
+              id="save-as-change-folder"
+              class="save-as-folder-btn"
+              role="menuitem"
+              aria-label="Choose or change the folder Save writes into"
+              hidden
+            >Save to folder&hellip;</button>
+            <div id="save-as-folder-divider" class="save-as-divider" hidden></div>
+            <button type="button" class="save-as-format" role="menuitem" data-format="jpeg">JPEG</button>
+            <button type="button" class="save-as-format" role="menuitem" data-format="png">PNG</button>
+            <button type="button" class="save-as-format" role="menuitem" data-format="tiff">TIFF</button>
+          </div>
+        </span>
+        <span class="hint viewer-hint">Scroll to zoom, drag to pan — synced across both panes</span>
+      </div>
+      <div class="viewer-panes">
+        <div class="viewer-pane">
+          <h3>Source</h3>
+          <div
+            id="before-frame"
+            class="viewer-frame"
+            aria-label="Source photo — drag and drop, or paste, a photo here"
+          >
+            <img id="before-img" class="viewer-img" alt="Source" hidden>
+            <p id="before-placeholder" class="viewer-placeholder before-frame-hint">
+              Drop or paste a photo, or press Upload.
+            </p>
+          </div>
+        </div>
+        <div class="viewer-pane">
+          <h3>Styled</h3>
+          <div id="after-frame" class="viewer-frame">
+            <img id="after-img" class="viewer-img" alt="Styled result" hidden>
+            <p id="after-placeholder" class="viewer-placeholder">Choose a style and press Apply Style</p>
+            <!--
+              Grok-style estimated-progress overlay shared with the Improve
+              page — reuses its "develop-overlay" CSS classes verbatim (see
+              style.css) while using page-local ids. Style-apply jobs never
+              report step-level progress (mirrors generate jobs — see
+              xgen.api.jobs's _style_seam docstring), so this page's version
+              omits the per-stage summary elements the Improve page has (no
+              stage data exists to show); style.js drives it with a single
+              time-based estimate instead of the real-step handoff improve.js
+              uses. See style.js startStyleOverlay().
+            -->
+            <div id="style-overlay" class="develop-overlay" hidden>
+              <img id="style-overlay-backdrop" class="develop-overlay-backdrop" alt="" hidden>
+              <div class="develop-overlay-content">
+                <div id="style-overlay-ring" class="develop-overlay-ring">
+                  <div class="develop-overlay-ring-hole">
+                    <span id="style-overlay-percent" class="develop-overlay-percent">0%</span>
+                  </div>
+                </div>
+                <span id="style-overlay-label" class="develop-overlay-label">Queued&hellip;</span>
+                <span id="style-overlay-elapsed" class="develop-overlay-elapsed">0:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <form id="style-form" class="style-form">
+      <input
+        type="file"
+        id="source-file"
+        name="file"
+        required
+        hidden
+        accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp"
+      >
+
+      <p id="selected-template-summary" class="selected-template-summary">
+        No style selected — choose one above.
+      </p>
+
+      <details class="advanced-details">
+        <summary>Advanced overrides</summary>
+        <label for="instruction-override">Instruction override (optional)
+          <textarea
+            id="instruction-override"
+            rows="2"
+            placeholder="Leave blank to use the template's own instruction"
+          ></textarea>
+        </label>
+        <label for="guidance-override">Guidance override (optional)
+          <input type="number" id="guidance-override" min="0" step="0.1" placeholder="template default">
+        </label>
+        <label for="steps-override">Steps override (optional)
+          <input type="number" id="steps-override" min="1" step="1" placeholder="template default">
+        </label>
+        <label for="target-long-edge-override">Render size / target long edge px (optional)
+          <input
+            type="number"
+            id="target-long-edge-override"
+            min="256"
+            max="2048"
+            step="1"
+            placeholder="template default (1024)"
+          >
+        </label>
+      </details>
+
+      <button type="submit" id="submit-btn" disabled>&#10024; Apply Style</button>
+    </form>
+
+    <p id="status-msg" class="status-msg" role="status" aria-live="polite"></p>
+    <p id="error-msg" class="error-msg" role="alert" hidden></p>
+  </main>
+
+  <!--
+    Template Builder — a native <dialog> (built-in show/close, Escape
+    handling, and a ::backdrop) instead of a hand-rolled modal, matching this
+    page's minimalism: the only custom JS needed is showModal()/close() and
+    the create/update/delete fetch calls (see style.js).
+  -->
+  <dialog id="template-builder-dialog" class="template-builder-dialog" aria-label="Style template editor">
+    <form id="template-builder-form" class="template-builder-form">
+      <h2 id="template-builder-title">New style template</h2>
+
+      <label for="tpl-name">Name
+        <input type="text" id="tpl-name" required minlength="1" placeholder="e.g. dreamy-watercolor">
+      </label>
+      <label for="tpl-description">Description
+        <input type="text" id="tpl-description" placeholder="One line describing the look">
+      </label>
+      <label for="tpl-instruction">Instruction (FLUX Kontext prompt)
+        <textarea
+          id="tpl-instruction"
+          rows="3"
+          required
+          minlength="3"
+          placeholder="Redraw this photo as ..."
+        ></textarea>
+      </label>
+      <label for="tpl-model">Model
+        <select id="tpl-model"></select>
+      </label>
+      <label for="tpl-guidance">Guidance (optional)
+        <input type="number" id="tpl-guidance" min="0" step="0.1" placeholder="model default">
+      </label>
+      <label for="tpl-steps">Steps (optional)
+        <input type="number" id="tpl-steps" min="1" step="1" placeholder="model default">
+      </label>
+      <label for="tpl-target-long-edge">Render size / target long edge px (optional)
+        <input
+          type="number"
+          id="tpl-target-long-edge"
+          min="256"
+          max="2048"
+          step="1"
+          placeholder="1024"
+        >
+      </label>
+      <label for="tpl-tags">Tags (comma separated, optional)
+        <input type="text" id="tpl-tags" placeholder="portrait, ink, monochrome">
+      </label>
+      <label for="tpl-reference-thumbnail">Reference thumbnail path (optional, advanced)
+        <input
+          type="text"
+          id="tpl-reference-thumbnail"
+          placeholder="e.g. thumb.png — must already exist in the template's own directory"
+        >
+      </label>
+      <p class="hint">
+        There is currently no upload endpoint for a reference-thumbnail image
+        file — this field only accepts a path already present next to
+        template.yaml. Leave it blank for a plain text card.
+      </p>
+
+      <p id="template-builder-error" class="error-msg" role="alert" hidden></p>
+
+      <div class="template-builder-actions">
+        <button type="button" id="template-builder-delete" hidden>Delete</button>
+        <span class="template-builder-actions-spacer"></span>
+        <button type="button" id="template-builder-cancel">Cancel</button>
+        <button type="submit" id="template-builder-save">Save template</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/upload-bytes.js"></script>
+  <script src="/error-copy.js"></script>
+  <script src="/output-status.js"></script>
+  <script src="/style.js"></script>
+</body>
+</html>

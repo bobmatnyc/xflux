@@ -1,0 +1,15 @@
+name: illustrator-concept-dark
+description: >
+  Dark fantasy and concept art: dramatic lighting, rich shadows, atmospheric depth.
+  FLUX.2 Klein 9B for commercial-safe (Apache-2.0) high-quality output.
+
+persona: illustrator
+model: flux2-klein-9b
+steps: 20
+width: 1152
+height: 1536
+
+style_prompt_fragment: >-
+  dark fantasy concept art, dramatic chiaroscuro lighting, rich deep shadows,
+  atmospheric depth, gothic aesthetic, high detail, painterly digital art,
+  cinematic mood, mysterious atmosphere

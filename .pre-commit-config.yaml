@@ -1,0 +1,124 @@
+# Pre-commit hooks configuration for xgen
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+
+repos:
+  # Standard pre-commit hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(.*\.md|.*\.txt)$
+      - id: end-of-file-fixer
+        exclude: ^(.*\.md|.*\.txt)$
+      - id: check-yaml
+        args: ['--unsafe']  # Allow custom YAML tags
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+        # Vendored offline mermaid.js (single-file bundle, ~2.6MB) — required
+        # for the Lightbox /infographic page to render without network access.
+        exclude: ^src/xgen/lightbox/static/mermaid\.min\.js$
+      - id: check-case-conflict
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: mixed-line-ending
+        args: ['--fix=lf']
+
+  # Ruff - replaces black, isort, flake8, pyupgrade (10-200x faster)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.20  # Keep in sync with ruff in pyproject.toml [dependency-groups.dev]
+    hooks:
+      # Run the linter
+      - id: ruff
+        args: [--fix]
+      # Run the formatter
+      - id: ruff-format
+
+  # Type checking with mypy (#107).
+  #
+  # The hook must reach the SAME verdict as `make check` (uv run mypy --strict
+  # src/), and it runs in its own isolated venv, so both halves of that env have
+  # to be pinned:
+  #
+  #   rev  — the mypy version itself. A bundled mypy<2.0 cannot parse PEP 695
+  #          generics (`class Foo[T]:`), which is what forced shared modules onto
+  #          classic TypeVar + `# noqa: UP047`. Keep in sync with `mypy` in
+  #          pyproject.toml [dependency-groups.dev].
+  #   additional_dependencies — every package this repo consumes at a TYPED
+  #          boundary (subclassed, or used as a decorator), each pinned to the
+  #          version uv resolves. Unpinned, pip picks the newest release and the
+  #          hook fails on skew the project never sees: typer 0.27 moved click
+  #          behind `typer._click`, turning working comparisons into
+  #          [comparison-overlap] errors, and mcp 2.0 untypes the @mcp.tool()
+  #          decorators. Bump these together with a `uv lock` upgrade.
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.1.0
+    hooks:
+      - id: mypy
+        additional_dependencies:
+          - types-PyYAML
+          - types-requests
+          - pydantic==2.13.4
+          - pydantic-settings==2.14.2
+          - typer==0.25.1
+          - click==8.4.2
+          - rich==15.0.0
+          - python-slugify==8.0.4
+          - fastapi==0.138.2
+          - starlette==1.3.1
+          - mcp==1.28.1
+        args: ['--config-file=pyproject.toml']
+        exclude: ^(venv/|\.venv/|env/|\.env/|build/|dist/|\.git/|tests/.*\.py|scripts/.*\.py)
+
+  # Security scanning with bandit
+  - repo: https://github.com/pycqa/bandit
+    rev: 1.7.5
+    hooks:
+      - id: bandit
+        args: ['-r', '-f', 'json']
+        exclude: ^(venv/|\.venv/|env/|\.env/|build/|dist/|\.git/|tests/.*\.py)
+
+  # Documentation linting
+  - repo: https://github.com/pycqa/doc8
+    rev: v1.1.1
+    hooks:
+      - id: doc8
+        args: ['--max-line-length=88']
+        files: \.rst$
+
+  # Commitizen for conventional commits
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v3.13.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+# Configuration for specific file types
+exclude: |
+  (?x)^(
+    venv/.*|
+    \.venv/.*|
+    env/.*|
+    \.env/.*|
+    build/.*|
+    dist/.*|
+    \.git/.*|
+    __pycache__/.*|
+    .*\.pyc|
+    .*\.pyo|
+    .*\.egg-info/.*|
+    \.coverage|
+    \.pytest_cache/.*|
+    \.mypy_cache/.*|
+    node_modules/.*|
+    \.DS_Store|
+    \.vscode/.*|
+    \.idea/.*
+  )$
+
+# Global settings
+default_stages: [pre-commit]
+fail_fast: false

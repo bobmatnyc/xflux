@@ -1,0 +1,19 @@
+name: photographer-studio-portrait
+description: >
+  Classic three-point studio portrait: key light, fill, and rim separation.
+  Neutral background for commercial and editorial still work.
+
+persona: photographer
+model: dev
+steps: 20
+guidance: 3.5
+width: 1152
+height: 1536
+
+style_prompt_fragment: >-
+  studio portrait, three-point lighting, soft key light from camera-left,
+  fill light reducing shadows, rim light separation, neutral grey background,
+  professional photography, sharp focus on eyes
+
+negative_prompt_fragment: >-
+  outdoor setting, harsh sunlight, underexposed, blown highlights, cluttered background

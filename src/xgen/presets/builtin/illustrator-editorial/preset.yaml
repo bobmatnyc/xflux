@@ -1,0 +1,19 @@
+name: illustrator-editorial
+description: >
+  Editorial and poster design with typography support. Ideogram model for
+  layouts with legible text, structured composition, and graphic clarity.
+
+persona: illustrator
+model: ideogram
+steps: 28
+width: 1152
+height: 1536
+
+style_prompt_fragment: >-
+  editorial illustration, graphic design composition, bold typography,
+  clean layout, magazine quality, high contrast, geometric structure,
+  professional editorial aesthetic
+
+negative_prompt_fragment: >-
+  photorealistic, painterly texture, loose composition, illegible text,
+  cluttered layout

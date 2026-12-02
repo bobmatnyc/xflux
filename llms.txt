@@ -1,0 +1,33 @@
+# xgen LLM index
+
+This file lists key documentation for LLM-assisted usage of xgen
+(local image/video generation on Apple Silicon).
+
+## Key documents
+
+docs/llm-reference.md
+  Complete LLM-optimized reference: CLI flags, model table, command-file
+  format, and full project manifest (xgen-project.yaml) schema with validated
+  examples. Start here when generating xgen command files or project manifests.
+
+docs/prompting-with-grok.md
+  System prompt for Grok + other LLMs to generate xflux command files.
+  Includes copy-paste Grok system prompt and three worked example command files.
+
+docs/manifest-reference.md
+  Field-by-field reference for xgen-project.yaml with the minimal working
+  manifest and prompt-template variable documentation.
+
+docs/agentic-usage.md
+  Agent recipes: exit codes, JSON envelope shapes, idempotency patterns,
+  error recovery (E_NO_PROJECT, E_DUPLICATE_ID, E_REF_MISSING).
+
+docs/pipeline.md
+  Narrative pipeline overview: init → characters → scenes → storyboard →
+  validate → plan → status → render (Phase 2) → assemble (Phase 3).
+
+## Usage
+
+Feed docs/llm-reference.md to your LLM. It contains everything needed to
+generate valid xgen command files and xgen-project.yaml manifests without
+hallucinating flags or enum values.
