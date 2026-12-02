@@ -24,7 +24,7 @@ import os
 import tempfile
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import (
@@ -35,7 +35,12 @@ from pydantic_settings import (
 )
 
 from xgen._mlx_shim import shim as _mlx_shim
-from xgen.memory_guard import MemoryGuard
+
+if TYPE_CHECKING:
+    # Imported lazily in _maybe_start_rss_watchdog: memory_guard imports psutil,
+    # and config is on the import path of xgen.vision (xflux tag), which never
+    # starts the watchdog.
+    from xgen.memory_guard import MemoryGuard
 
 
 def _get_project_root() -> Path:
@@ -723,6 +728,8 @@ def _maybe_start_rss_watchdog(config: AppConfig) -> None:
 
     if rss_limit_gb is None:
         return  # no memory limit configured — watchdog not needed
+
+    from xgen.memory_guard import MemoryGuard  # noqa: PLC0415
 
     _rss_watchdog = MemoryGuard(limit_bytes=int(rss_limit_gb * _GB))
     _rss_watchdog.start()

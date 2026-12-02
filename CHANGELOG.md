@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned. `xflux tag` prints one JSON line per
   image and exits 1 if any image failed. Config: `XGEN_LEMONADE_*`. See
   `docs/vision.md`.
+  The tag path does not import `psutil` or `xgen.memory_guard`: both are now
+  imported only where the RSS watchdog and the Wan subprocess use them.
 
 - **An "Output folder unavailable" banner, before you do the work** — the output
   root defaults to a removable volume, and until now the only thing that knew it was

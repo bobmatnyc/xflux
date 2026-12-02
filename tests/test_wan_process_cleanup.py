@@ -176,8 +176,8 @@ class TestChildRegistryWiring:
 
         with (
             patch("subprocess.Popen", return_value=proc),
-            patch("xgen.generators.video.register_child") as mock_register,
-            patch("xgen.generators.video.unregister_child") as mock_unregister,
+            patch("xgen.memory_guard.register_child") as mock_register,
+            patch("xgen.memory_guard.unregister_child") as mock_unregister,
         ):
             gen = _make_wan_gen(tmp_path, rss_sampler=lambda pid: int(1 * _GB))
             req = _make_req(tmp_path, prompt=prompt)

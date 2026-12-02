@@ -789,7 +789,7 @@ class TestRssWatchdogConfigWiring:
         cfg = AppConfig(max_memory_gb=16.0, max_rss_gb=None)
         expected_bytes = int(16.0 * _RSS_HEADROOM_FACTOR * _GB)
 
-        with patch("xgen.config.MemoryGuard") as MockGuard:
+        with patch("xgen.memory_guard.MemoryGuard") as MockGuard:
             mock_instance = MockGuard.return_value
             mock_instance._thread = MagicMock()
             _maybe_start_rss_watchdog(cfg)
@@ -813,7 +813,7 @@ class TestRssWatchdogConfigWiring:
         cfg = AppConfig(max_memory_gb=16.0, max_rss_gb=20.0)
         expected_bytes = int(20.0 * _GB)
 
-        with patch("xgen.config.MemoryGuard") as MockGuard:
+        with patch("xgen.memory_guard.MemoryGuard") as MockGuard:
             mock_instance = MockGuard.return_value
             mock_instance._thread = MagicMock()
             _maybe_start_rss_watchdog(cfg)
@@ -835,7 +835,7 @@ class TestRssWatchdogConfigWiring:
 
         cfg = AppConfig(max_rss_gb=8.0)
 
-        with patch("xgen.config.MemoryGuard") as MockGuard:
+        with patch("xgen.memory_guard.MemoryGuard") as MockGuard:
             mock_instance = MockGuard.return_value
             mock_instance._thread = MagicMock()
             _maybe_start_rss_watchdog(cfg)
